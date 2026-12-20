@@ -1,6 +1,15 @@
 # Differential-Geometric Analysis of a Captured Bow-Shock
 > A Mach 6 Cylinder Study With Two Independent Finite Volume Codes. (proposal T6, minimal version)
 
+
+## Simulation video
+
+Time-accurate Mach 6 run (HLLE + van Albada): density, Mach number, numerical schlieren, nose zoom and stagnation-line profile, with live histories of stand-off, wall pressure and stagnation curvature against Billig and the exact pitot value. Click a preview for the full 1080p mp4.
+
+[![192x480 simulation preview](videos/video_192_preview.gif)](videos/video_192.mp4)
+
+*192x480 cells, t = 0 to 5 ([mp4](videos/video_192.mp4)). The 96x240 version is [here](videos/video_96.mp4) ([preview](videos/video_96_preview.gif)).*
+
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
 
