@@ -40,7 +40,7 @@ def frame(args):
     fld(fig.add_subplot(gs[0:2, 0:2]), rho, "viridis", 0.2, 6, "density \u03c1/\u03c1\u221e  (full plane, 384\u00d7480 cells)", (-2.5, 4), (-3, 3))
     asy = np.abs(rho - rho[MI]) / rho
     fld(fig.add_subplot(gs[0, 2:4]), np.log10(1 + grad(rho) / 0.3), "inferno", 0, 1.6, "numerical schlieren of the wake", (0.5, 4), (-1.6, 1.6))
-    fld(fig.add_subplot(gs[1, 2:4]), np.log10(asy + 1e-9), "magma", -6, -0.5, "log\u2081\u2080 of the asymmetry  |\u03c1(x,y) \u2212 \u03c1(x,\u2212y)| / \u03c1   (\u22126 = mirror-symmetric to round-off)", (0.5, 4), (-1.6, 1.6))
+    fld(fig.add_subplot(gs[1, 2:4]), np.log10(asy + 1e-9), "magma", -6, -0.5, "log\u2081\u2080 |\u03c1(x,y) \u2212 \u03c1(x,\u2212y)| / \u03c1   (\u22126 = symmetric)", (0.5, 4), (-1.6, 1.6))
     a1 = fig.add_subplot(gs[2, 0:2]); a1.semilogy(T, np.maximum(AS, 1e-6), c="0.3", lw=0.7); a1.semilogy(T[:k + 1], np.maximum(AS[:k + 1], 1e-6), c="tab:cyan", lw=2); a1.plot(T[k], max(AS[k], 1e-6), "o", c="w")
     a1.set(xlim=(0, T[-1]), xlabel="time t", ylabel="rms asymmetry in the wake, %", title="wake asymmetry index (x > 0.8, r < 3.5)", ylim=(1e-4, 1e2))
     a2 = fig.add_subplot(gs[2, 2:4]); a2.plot(T, FY / np.abs(FX), c="0.3", lw=0.7); a2.plot(T[:k + 1], (FY / np.abs(FX))[:k + 1], c="tab:orange", lw=2); a2.plot(T[k], (FY / np.abs(FX))[k], "o", c="w")

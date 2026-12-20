@@ -55,7 +55,16 @@ The first two time units of the impulsive start at 192x480 (HLLE + van Albada, t
 
 [![Start-up preview](videos/startup_192_preview.gif)](videos/startup_192.mp4)
 
-*Full video: [mp4](videos/startup_192.mp4); curves: `videos/startup_192_history.txt`.* The stand-off (midpoint crossing on the stagnation ray) grows 0.22 -> 0.30 -> 0.38 -> 0.43 at t = 0.25, 0.5, 1.0, 2.0, and the wall pressure falls from about 50 to 46.3 (pitot 46.8). Curvature at l = 0.4 R falls from 0.71 to about 0.42-0.49 over the same time and is still noisy at t = 2; it is not a steady value. The ripples in the post-shock density in the first frames are the start-up waves reflecting between the shock and the wall.
+*Full video: [mp4](videos/startup_192.mp4); curves: `videos/startup_192_history.txt`.* The stand-off (midpoint crossing on the stagnation ray) grows 0.22 -> 0.30 -> 0.38 -> 0.43 at t = 0.25, 0.5, 1.0, 2.0, and the wall pressure falls from about 50 to 46.3 (pitot 46.8). Curvature at l = 0.4 R falls from 0.71 to about 0.42-0.49 over the same time and is still noisy at t = 2; it is not a steady value. The ripples in the post-shock density in the first frames are probably start-up waves travelling between the shock and the wall (not checked).
+
+
+## Full-plane wake video (does the inviscid wake go asymmetric?)
+
+Time-accurate full-plane run, 384x480 cells (the 192x480 grid over the whole cylinder), HLLE + van Albada, first order until t = 0.6, seeded with a small asymmetric perturbation (1e-3 in v), to t = 12 (about 43 flow-throughs); `scripts/run_fullwake.sh`, `python-src/make_video_fullwake.py`. Panels: density, wake schlieren, a log map of |rho(x,y) - rho(x,-y)|/rho, and live graphs of the wake asymmetry index and the transverse force on the cylinder.
+
+[![Full-plane wake preview](videos/full_wake_preview.gif)](videos/full_wake.mp4)
+
+*Full video: [mp4](videos/full_wake.mp4); curves: `videos/full_wake_history.txt`.* Result: **no sustained asymmetry and no shedding.** The rms wake asymmetry stays below 0.12% for the whole run (mean 0.01% after t = 6) and the transverse force is at most 2e-7 of the drag after t = 1. There is one burst: the asymmetry rises from about 5e-4% at t = 8.5 to 0.11% at t = 10.9 and then decays again. I do not know whether a longer run would grow it, and I did not test other perturbations, resolutions or schemes (HLLC was not run time-accurately on the full plane). This is the inviscid Euler wake of one scheme, so it says nothing about physical shedding.
 
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
