@@ -1,5 +1,5 @@
-# Differential-Geometric Analysis of a Captured Bow-Shock : A Mach 6 Cylinder Study With Two Independent Finite Volume Codes
- (proposal T6, minimal version)
+# Differential-Geometric Analysis of a Captured Bow-Shock
+> A Mach 6 Cylinder Study With Two Independent Finite Volume Codes. (proposal T6, minimal version)
 
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
