@@ -19,6 +19,35 @@ Time-accurate 96x240 runs of HLLC + van Albada + characteristic reconstruction, 
 
 *Full video: [mp4](videos/wake_damage.mp4); curves: `videos/wake_damage_history.txt`.* Averaged over t = 4 to 5, the wake rms difference to HLLC is 24.3% (shear everywhere), 22.2% (sensor t = 2) and 1.5% (sensor t = 20), against 0.43% for the control. In front of the body all three differ by 2.1-2.3% (control 0.39%). So at this time the wake damage is not a phase effect, and a threshold of 20 avoids it, as in the steady-state map. Caveats: one resolution, one start-up, and a time-accurate wake that keeps moving, so only differences well above the control curve mean anything. A start-up of 600 first-order iterations made all four runs blow up (NaN at about iteration 720); the runs use first order until t = 1.5 instead (`STARTT`, `scripts/run_wakevideo.sh`, `python-src/make_wakevideo.py`).
 
+
+## Mach-sweep video (M = 4 to 20)
+
+Eleven separate steady-state runs (96x240, HLLE + van Albada, `scripts/run_machsweep.sh`) shown one after another: density with the measured shock and Billig's hyperbola, Mach number, and live graphs of stand-off, stagnation curvature and wall pressure against Billig and the exact pitot value. This is the proposal's T6 range; it is not a transient.
+
+[![Mach sweep preview](videos/mach_sweep_preview.gif)](videos/mach_sweep.mp4)
+
+*Full video: [mp4](videos/mach_sweep.mp4); numbers: `videos/mach_sweep_table.txt`.* Findings, all at 96x240 only:
+- **Converged:** M = 4, 6, 7, 10, 12, 20 (residual below 1e-3). **Not converged:** M = 5 (0.08), 8 (1.2), 14 (3.1), 16 (1.1), 18 (6.6e-3). The video marks them with a red ring; their numbers are single snapshots of an unsteady state.
+- **Stand-off** is within 2% of Billig for M = 6 to 20 (-0.2% at M = 8, about -1.8% at M = 20) and +5% at M = 4, where Billig's correlation is least reliable.
+- **Wall pressure** equals the Rayleigh pitot value to 0.3% in every run except M = 14 (-2.1%, unconverged).
+- **Stagnation curvature at l = 0.4 R is 8 to 25% below Billig for M >= 7** (for example 0.486 against 0.592 at M = 20), and 16% above at M = 4. Running the same estimator on Billig's exact curve returns Billig's value, so the gap is not the estimator. I did not find the cause: grid resolution at 96x240, or Billig's correlation itself at high Mach, are both possible and neither was tested.
+
+## Measurement-pipeline video
+
+How the curvature is measured, on the converged 96x240 solution: the density is sampled along the pressure-gradient normal of each ray, an erf is fitted, the erf centre is the shock point; then a smoothing spline joins the points, and the smoothing length l is swept from 0.6 R down to 0.08 R while the curvature profile and kappa0 follow. The trace is checked against `shockloc.localise_all` inside the script.
+
+[![Pipeline preview](videos/pipeline_long_hlle_va_preview.gif)](videos/pipeline_long_hlle_va.mp4)
+
+*Full video: [mp4](videos/pipeline_long_hlle_va.mp4); script `python-src/make_video_pipeline.py`.*
+
+## Noise-floor video
+
+A smooth shock with kappa0 = 0.433 gets random position noise growing from 0 to 0.15 cell heights (300 fixed noise draws scaled by sigma). The histograms of the measured kappa0 for l = 0.1, 0.2 and 0.4 R widen live; the scatter graph marks the noise levels of the HLLE and HLLC runs.
+
+[![Noise floor preview](videos/noise_floor_preview.gif)](videos/noise_floor.mp4)
+
+*Full video: [mp4](videos/noise_floor.mp4); script `python-src/make_video_noise.py`.* Standard deviation of kappa0 at 0.05 h / 0.12 h: 0.15 / 0.30 (l = 0.1 R), 0.031 / 0.074 (0.2 R), 0.0055 / 0.013 (0.4 R); about one draw in five at 0.12 h gives kappa0(0.1 R) <= 0.19. The same numbers as the Monte Carlo table in the paper.
+
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
 

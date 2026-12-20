@@ -73,6 +73,9 @@ def frame(args):
     live(fig.add_subplot(gs[2, 2]), PW, PITOT, "p_wall", (0, 70), f"wall pressure  (dashed: Rayleigh pitot {PITOT:.1f})", "violet")
     axH = fig.add_subplot(gs[2, 3]); live(axH, K4, BIL_K, "\u03ba\u2080 R", (0, 0.9), "curvature \u03ba\u2080 (\u2113=0.4R red, 0.2R gold; Billig 0.421)", "tomato"); axH.plot(T[:k + 1], K2[:k + 1], c="gold", lw=0.8, alpha=0.7)
     ft = t * UINF / 2
+    if os.environ.get("SWITCH"):
+        for a_ in fig.axes[-3:]: a_.axvline(float(os.environ["SWITCH"]), c="0.6", ls=":", lw=0.8)
+        fig.text(0.5, 0.945, f"first order until t = {os.environ['SWITCH']} (dotted line), then second order", ha="center", fontsize=11, color="0.7")
     fig.suptitle(f"Mach 6 flow over a cylinder   |   Euler equations, HLLE + van Albada, {Nt}\u00d7{Nr} cells   |   t = {t:5.2f}   ({ft:4.1f} flow-throughs)", fontsize=15, y=0.975)
     fig.savefig(f"{tmpd}/f{k:05d}.png"); plt.close(fig); return k
 if __name__ == "__main__":
