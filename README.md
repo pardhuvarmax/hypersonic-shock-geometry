@@ -10,13 +10,22 @@ Time-accurate Mach 6 run (HLLE + van Albada): density, Mach number, numerical sc
 
 *192x480 cells, t = 0 to 5 ([mp4](videos/video_192.mp4)). The 96x240 version is [here](videos/video_96.mp4) ([preview](videos/video_96_preview.gif)).*
 
+
+## Wake-damage video
+
+Time-accurate 96x240 runs of HLLC + van Albada + characteristic reconstruction, with shear-wave diffusion everywhere and sensor-gated (t = 2, t = 20), compared at equal physical time with plain HLLC. The maps show the relative density difference; the graphs show its rms in the wake and in front of the body. The dashed control curve is HLLC compared with itself 0.1 time units earlier, which is the size of difference you get just from the unsteady wake moving.
+
+[![wake damage preview](videos/wake_damage_preview.gif)](videos/wake_damage.mp4)
+
+*Full video: [mp4](videos/wake_damage.mp4); curves: `videos/wake_damage_history.txt`.* Averaged over t = 4 to 5, the wake rms difference to HLLC is 24.3% (shear everywhere), 22.2% (sensor t = 2) and 1.5% (sensor t = 20), against 0.43% for the control. In front of the body all three differ by 2.1-2.3% (control 0.39%). So at this time the wake damage is not a phase effect, and a threshold of 20 avoids it, as in the steady-state map. Caveats: one resolution, one start-up, and a time-accurate wake that keeps moving, so only differences well above the control curve mean anything. A start-up of 600 first-order iterations made all four runs blow up (NaN at about iteration 720); the runs use first order until t = 1.5 instead (`STARTT`, `scripts/run_wakevideo.sh`, `python-src/make_wakevideo.py`).
+
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
 
 | Path | Contents |
 |---|---|
 | `c-src/euler2d.c` | C + OpenMP Euler solver (MUSCL, 4 limiters, HLLC/HLLE/Rusanov, SSP-RK2, local dt, characteristic reconstruction, per-direction flux controls, shock sensor). Build: `gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d`. `c-src/variants/` holds older source snapshots used for regression checks. |
-| `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4`/`v5` are the builds referred to below). |
+| `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4`/`v5`/`v6` are the builds referred to below). |
 | `python-src/` | `shockgeom.py`, `shockloc.py`, `measure.py`, `compare_loc.py` (geometry pipeline); `analyze_all.py`, `jitter.py`, `wake.py` (analysis); `make_figs_bw.py`, `make_figs_color.py`, `make_figs2.py`, `make_figs3.py` (figures). |
 | `scripts/` | `run_*.sh` experiment launchers; each `cd`s into `runs/` itself and calls `../../bin/euler2d*`. Outputs go to `runs/<case>/`. |
 | `runs/` | One directory per run (`residual.log`, `shockpos.log`, `sol.dat`, ...). Large fields are git-ignored. |

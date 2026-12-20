@@ -19,7 +19,7 @@ static int Nt, Nr, lim, fluxk;
 static int charrec_on = 0, consrec_on = 0, startup = 1500, symfo = 0, fullplane = 0;
 static double hyb_thr = 0, pert = 0;
 static double shk_thr = 0;
-static int globaldt = 0, snap_every = 0; static double tmax_phys = 0, snap_dt = 0; /* GLOBALDT=1: time-accurate (one global dt), SNAP=dt_phys: write snapshots, TMAX: stop time */ /* SHKTHR: shear diffusion only where csens > thr */
+static double startt = 0; static int globaldt = 0, snap_every = 0; static double tmax_phys = 0, snap_dt = 0; /* GLOBALDT=1: time-accurate (one global dt), SNAP=dt_phys: write snapshots, TMAX: stop time */ /* SHKTHR: shear diffusion only where csens > thr */
 static int fluxI = -1, fluxJ = -1, maskI = 0, maskJ = 0, shearI = 0, shearJ = 0; static double epsI = 1, epsJ = 1; /* per-face-direction overrides: i-faces = between rays (theta direction), j-faces = radial */
 static double Minf, rmax, sigma = 2.0, CFL = 0.4;
 
@@ -363,10 +363,12 @@ int main(int argc, char **argv) {
   if (getenv("GLOBALDT")) globaldt = atoi(getenv("GLOBALDT"));
   if (getenv("SNAP")) snap_dt = atof(getenv("SNAP"));
   if (getenv("TMAX")) tmax_phys = atof(getenv("TMAX"));
+  if (getenv("STARTT")) startt = atof(getenv("STARTT"));
   if (snap_dt > 0) { if (system("mkdir -p snaps")) {} }
   for (int it = 1; it <= iters; it++) {
     if (freeze_it && it > freeze_it) frozen = 1;
     int order = it < startup ? 1 : 2; /* first-order start-up */
+    if (globaldt && startt > 0) order = tphys < startt ? 1 : 2; /* time-accurate runs: first order until physical time STARTT */
     double rn;
     local_dt();
     if (globaldt) { double dm = 1e30; for (int q = 0; q < Nt * Nr; q++) if (dtl[q] < dm) dm = dtl[q]; for (int q = 0; q < Nt * Nr; q++) dtl[q] = dm; tphys += dm; }
