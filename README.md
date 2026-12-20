@@ -7,7 +7,7 @@ All commands are run from the repository root (`.venv/bin/python -I python-src/<
 | Path | Contents |
 |---|---|
 | `c-src/euler2d.c` | C + OpenMP Euler solver (MUSCL, 4 limiters, HLLC/HLLE/Rusanov, SSP-RK2, local dt, characteristic reconstruction, per-direction flux controls, shock sensor). Build: `gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d`. `c-src/variants/` holds older source snapshots used for regression checks. |
-| `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4` are the builds referred to below). |
+| `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4`/`v5` are the builds referred to below). |
 | `python-src/` | `shockgeom.py`, `shockloc.py`, `measure.py`, `compare_loc.py` (geometry pipeline); `analyze_all.py`, `jitter.py`, `wake.py` (analysis); `make_figs_bw.py`, `make_figs_color.py`, `make_figs2.py`, `make_figs3.py` (figures). |
 | `scripts/` | `run_*.sh` experiment launchers; each `cd`s into `runs/` itself and calls `../../bin/euler2d*`. Outputs go to `runs/<case>/`. |
 | `runs/` | One directory per run (`residual.log`, `shockpos.log`, `sol.dat`, ...). Large fields are git-ignored. |
@@ -17,6 +17,7 @@ All commands are run from the repository root (`.venv/bin/python -I python-src/<
 | `paraview/` | `render.py` (`pvpython --force-offscreen-rendering paraview/render.py runs/<case>`). |
 | `openfoam/` | OpenFOAM-14 cross-check: case generator, runner, converter, converted fields in `openfoam/sol/`. |
 | `figures/` | `bw/` and `color/`: the same figure set in black-and-white and colour (PDF/PNG). |
+| `videos/` | Time-accurate simulation videos (`video_96.mp4`, `video_192.mp4`) and the histories plotted in them. |
 | `paper/` | LaTeX sources and the built reports `report_color.pdf`, `report_bw.pdf` (`make -C paper`). |
 
 The sections below are a chronological log. They mention scripts and binaries by their bare names (for example `run_freeze.sh`, `euler2d_v2`, `measure.py`); find them in `scripts/`, `bin/`, `python-src/`, `c-src/` respectively. Older entries also refer to `figs/`, which was removed (superseded by `figures/`).
@@ -299,3 +300,8 @@ Note: the half-plane solution is mirrored for the full-plane views; cell centres
 - Figures: `julia-src/figures.jl` (CairoMakie; `COLOR=1` for the colour set; also an independent Julia shock measurement, `figures/*/julia_results.txt`), `python-src/make_figs_color.py`, `python-src/make_figs_bw.py`, `python-src/make_figs2.py` (residual histories, jitter summary, Monte Carlo; `MODE=bw|color`), `python-src/make_figs3.py` (kappa(y) vs Billig's analytic profile).
 - References were checked against ADS / AMS / Springer / Wiley records; DOIs added. Einfeldt (SINUM 25, 294-318, 1988) is confirmed only by one secondary reference list; the Toro textbook was not looked up.
 - Corrections made while writing: (1) `analysis_table.txt` had not been regenerated since an earlier session (`analyze_all.py` only prints it); it is now rewritten from the 80-run output (2 OK, 5 STALL, 73 UNCONV). (2) The Monte Carlo was re-run reproducibly (`make_figs2.py`, seed 7): sigma = 0.12 h gives kappa0(0.1 R) = 0.47 +- 0.30, P(<=0.19) = 20.5%; sigma = 0.05 h gives 0.43 +- 0.15, P = 5.6% (the 4% quoted above came from a different set of draws). (3) The curvature scale-space curves are flat to 0.6 R (0.431-0.435); no over-smoothing bias is visible. (4) Error scaling is sigma_kappa ~ sigma_x * sqrt(ds) / ell^(5/2), not ell^-2.
+
+## Time-accurate simulation videos (`videos/`, `scripts/run_video.sh`, `python-src/make_video.py`)
+`c-src/euler2d.c` (build `bin/euler2d_v5`; backup of the previous source `c-src/variants/euler2d_pre_snap.c`) gained three environment switches: `GLOBALDT=1` (one global time step = the smallest local one, so the run is time accurate instead of a pseudo-time march to steady state), `SNAP=dt` (write a binary snapshot `snaps/sNNNNN.bin` every `dt` of physical time) and `TMAX=t` (stop time). Without them the solver behaves as before.
+`scripts/run_video.sh` runs HLLE + van Albada (primitive reconstruction, impulsive start, 600 / 1200 first-order start-up iterations) at 96x240 to t = 6 (about 21 flow-throughs of 2R/U) and 192x480 to t = 5, 201 snapshots each. `python-src/make_video.py <case>` renders `videos/<case>.mp4` (1920x1080, 20 fps, 10 s): density (full plane, mirrored), Mach number, numerical schlieren, nose zoom, stagnation-line density profile, and live histories of the shock stand-off, wall pressure and stagnation curvature (erf pipeline, l = 0.4 R and 0.2 R) with Billig and the Rayleigh pitot value as references; the data behind the curves is `videos/<case>_history.txt`.
+Read from the history files over the last 20% of each run: stand-off 0.4440 (96x240) and 0.4447 (192x480) from a simple midpoint crossing on the stagnation ray (still creeping towards the steady erf-pipeline values 0.4474 / 0.4468, so not yet settled), wall pressure 46.85 / 46.84 (pitot 46.815), kappa0(0.4 R) 0.434 +- 0.001 / 0.442 +- 0.003. The kappa0(0.2 R) trace is visibly noisy, as the noise-floor analysis predicts. These are inviscid, half-plane (mirrored for display) runs; the wake in the video is the symmetric one.

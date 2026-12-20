@@ -18,7 +18,8 @@
 static int Nt, Nr, lim, fluxk;
 static int charrec_on = 0, consrec_on = 0, startup = 1500, symfo = 0, fullplane = 0;
 static double hyb_thr = 0, pert = 0;
-static double shk_thr = 0; /* SHKTHR: shear diffusion only where csens > thr */
+static double shk_thr = 0;
+static int globaldt = 0, snap_every = 0; static double tmax_phys = 0, snap_dt = 0; /* GLOBALDT=1: time-accurate (one global dt), SNAP=dt_phys: write snapshots, TMAX: stop time */ /* SHKTHR: shear diffusion only where csens > thr */
 static int fluxI = -1, fluxJ = -1, maskI = 0, maskJ = 0, shearI = 0, shearJ = 0; static double epsI = 1, epsJ = 1; /* per-face-direction overrides: i-faces = between rays (theta direction), j-faces = radial */
 static double Minf, rmax, sigma = 2.0, CFL = 0.4;
 
@@ -358,12 +359,17 @@ int main(int argc, char **argv) {
   if (pert > 0) for (int i = 0; i < Nt; i++) for (int j = 0; j < Nr; j++) { /* seed v with a smooth asymmetric pattern */
     P pp = toP(Uc[IDX(i, j)]); pp.v += pert * sin(2 * M_PI * 3.0 * i / Nt + 0.7) * sin(0.1 * j); Uc[IDX(i, j)] = toU(pp); }
   FILE *hist = fopen("residual.log", "w");
-  double r0 = 0;
+  double r0 = 0, tphys = 0, next_snap = 0; int nsnap = 0;
+  if (getenv("GLOBALDT")) globaldt = atoi(getenv("GLOBALDT"));
+  if (getenv("SNAP")) snap_dt = atof(getenv("SNAP"));
+  if (getenv("TMAX")) tmax_phys = atof(getenv("TMAX"));
+  if (snap_dt > 0) { if (system("mkdir -p snaps")) {} }
   for (int it = 1; it <= iters; it++) {
     if (freeze_it && it > freeze_it) frozen = 1;
     int order = it < startup ? 1 : 2; /* first-order start-up */
     double rn;
     local_dt();
+    if (globaldt) { double dm = 1e30; for (int q = 0; q < Nt * Nr; q++) if (dtl[q] < dm) dm = dtl[q]; for (int q = 0; q < Nt * Nr; q++) dtl[q] = dm; tphys += dm; }
     residual(Uc, &rn, order);
     #pragma omp parallel for collapse(2)
     for (int i = 0; i < Nt; i++) for (int j = 0; j < Nr; j++)
@@ -374,6 +380,12 @@ int main(int argc, char **argv) {
       for (int k = 0; k < 4; k++)
         Uc[IDX(i, j)].q[k] = 0.5 * Uc[IDX(i, j)].q[k] + 0.5 * (U1[IDX(i, j)].q[k] + dtl[i * Nr + j] * R[IDX(i, j)].q[k]);
     if (it == startup || r0 == 0) r0 = rn;
+    if (snap_dt > 0 && globaldt && tphys >= next_snap) { /* binary snapshot: int Nt,Nr; double t; float rho,u,v,p arrays */
+      char nm[64]; snprintf(nm, sizeof nm, "snaps/s%05d.bin", nsnap++); FILE *fs = fopen(nm, "wb");
+      if (fs) { fwrite(&Nt, 4, 1, fs); fwrite(&Nr, 4, 1, fs); fwrite(&tphys, 8, 1, fs);
+        for (int k = 0; k < 4; k++) for (int i = 0; i < Nt; i++) for (int j = 0; j < Nr; j++) { P p = toP(Uc[IDX(i, j)]); float v = k == 0 ? p.r : k == 1 ? p.u : k == 2 ? p.v : p.p; fwrite(&v, 4, 1, fs); } fclose(fs); }
+      next_snap += snap_dt; }
+    if (tmax_phys > 0 && tphys >= tmax_phys) { fprintf(stderr, "reached t=%g at iter %d\n", tphys, it); break; }
     if (it % 200 == 0) { fprintf(hist, "%d %.6e\n", it, rn); fflush(hist); }
     if (it % 100 == 0) { /* shock radius on flank rays: outermost crossing of rho=2 */
       static FILE *sp = 0; if (!sp) sp = fopen("shockpos.log", "w");

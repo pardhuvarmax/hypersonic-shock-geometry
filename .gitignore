@@ -14,3 +14,4 @@ openfoam/cases/
 paper/*.aux
 paper/*.log
 paper/*.out
+runs/*/snaps/
