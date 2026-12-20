@@ -48,6 +48,15 @@ A smooth shock with kappa0 = 0.433 gets random position noise growing from 0 to 
 
 *Full video: [mp4](videos/noise_floor.mp4); script `python-src/make_video_noise.py`.* Standard deviation of kappa0 at 0.05 h / 0.12 h: 0.15 / 0.30 (l = 0.1 R), 0.031 / 0.074 (0.2 R), 0.0055 / 0.013 (0.4 R); about one draw in five at 0.12 h gives kappa0(0.1 R) <= 0.19. The same numbers as the Monte Carlo table in the paper.
 
+
+## Start-up transient in slow motion
+
+The first two time units of the impulsive start at 192x480 (HLLE + van Albada, time accurate, 401 snapshots at 0.005 intervals, `scripts/run_startup.sh`). The solver is first order until t = 0.5 (dotted line), then second order. Same panels and live graphs as the first video.
+
+[![Start-up preview](videos/startup_192_preview.gif)](videos/startup_192.mp4)
+
+*Full video: [mp4](videos/startup_192.mp4); curves: `videos/startup_192_history.txt`.* The stand-off (midpoint crossing on the stagnation ray) grows 0.22 -> 0.30 -> 0.38 -> 0.43 at t = 0.25, 0.5, 1.0, 2.0, and the wall pressure falls from about 50 to 46.3 (pitot 46.8). Curvature at l = 0.4 R falls from 0.71 to about 0.42-0.49 over the same time and is still noisy at t = 2; it is not a steady value. The ripples in the post-shock density in the first frames are the start-up waves reflecting between the shock and the wall.
+
 ## Repository layout
 All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
 
