@@ -32,6 +32,22 @@ All commands are run from the repository root (`.venv/bin/python -I python-src/<
 The sections below are a chronological log. They mention scripts and binaries by their bare names (for example `run_freeze.sh`, `euler2d_v2`, `measure.py`); find them in `scripts/`, `bin/`, `python-src/`, `c-src/` respectively. Older entries also refer to `figs/`, which was removed (superseded by `figures/`).
 
 ## Results (M=6, Billig: standoff 0.4395, kappa0 0.4212) - current, erf pipeline
+
+![Converged 96x240 solution (HLLE, van Albada), mirrored to the full plane: density and Mach number.](figures/png/01_flowfield_96.png)
+*Converged 96x240 solution (HLLE, van Albada), mirrored to the full plane: density and Mach number.*
+
+![Extracted shock position and its deviation from Billig's hyperbola, three grids of each code (OF = OpenFOAM).](figures/png/j5_shock_vs_billig.png)
+*Extracted shock position and its deviation from Billig's hyperbola, three grids of each code (OF = OpenFOAM).*
+
+![Measured shock curvature kappa(y) against Billig's analytic profile at smoothing lengths 0.4R and 0.2R.](figures/png/10_kappa_profile_billig.png)
+*Measured shock curvature kappa(y) against Billig's analytic profile at smoothing lengths 0.4R and 0.2R.*
+
+![Billig stand-off distance and axis curvature against Mach number (Julia); the filled circle marks M=6.](figures/png/j1_billig.png)
+*Billig stand-off distance and axis curvature against Mach number (Julia); the filled circle marks M=6.*
+
+![Normal-shock density and pressure ratios against Mach number.](figures/png/j2_normal_shock.png)
+*Normal-shock density and pressure ratios against Mach number.*
+
 Regenerate with `python analyze_all.py [--vtk] > analysis_table.txt` (the script prints the table; it only writes `shock_geometry.png` itself); notebook `init_run.ipynb`.
 Reliability flag (final residual): OK < 1e-6, STALL 1e-6..1e-3, UNCONV >= 1e-3. **Only 5 of 35 runs are OK/STALL; 30 are UNCONV and their kappa0 is shown in [brackets] and is not a clean measurement.**
 
@@ -98,6 +114,10 @@ Stand-off 0.4474 (+1.8% vs Billig); kappa0(ell=0.1,0.2,0.4 R; erf) = 0.470, 0.47
 First fully converged solution in this study.
 
 ## Grid study, HLLE + van Albada, Mach 6 (`run_grid.sh`, `runs/grid_48`, `runs/long_hlle_va`, `runs/grid_192`)
+
+![Density-residual histories: HLLE + van Albada converges on the two coarser grids and stalls on the finest; HLLC and its variants do not converge.](figures/png/07_residual_histories.png)
+*Density-residual histories: HLLE + van Albada converges on the two coarser grids and stalls on the finest; HLLC and its variants do not converge.*
+
 
 | grid | converged | standoff (Billig 0.4395) | kappa0 at ell = 0.1 / 0.2 / 0.4 R (erf; Billig 0.421) | CV kappa0 | shape RMS |
 |---|---|---|---|---|---|
@@ -191,6 +211,13 @@ Findings: (1) the 96x240 flank unsteadiness is symmetric and not a symmetry-plan
 Not tested: unseeded 192x480 full plane (whether round-off alone triggers the asymmetry), other seed amplitudes, longer runs (does the wake reach a periodic state?), HLLE on the full plane at 192x480 (the converged-flux wake).
 
 ## OpenFOAM-14 cross-check (`openfoam/`; independent code, different scheme family)
+
+![Curvature profile kappa(y) at l=0.4R, in-house solver (solid) against OpenFOAM (dashed), three grids; dotted line is Billig.](figures/png/05_openfoam_vs_mine.png)
+*Curvature profile kappa(y) at l=0.4R, in-house solver (solid) against OpenFOAM (dashed), three grids; dotted line is Billig.*
+
+![Density along the stagnation line for both codes and all grids; the curves overlay to line width.](figures/png/j6_stagnation_line.png)
+*Density along the stagnation line for both codes and all grids; the curves overlay to line width.*
+
 OpenFOAM 14 `foamRun -solver shockFluid` (Kurganov central flux, inviscid, gamma 1.4, perfect gas), same half-annulus geometry and radial stretching as `euler2d.c`, symmetry planes at theta = 0/pi, slip wall, freestream outer arc for theta < 90 deg, zero-gradient outflow for theta > 90 deg. Files: `make_case.py` (case generator), `run_of.sh` (`./run_of.sh tag Nt_half Nr NPROC [INIT_FROM case]`), `to_sol.py` (converts the OpenFOAM fields to the `sol.dat` format so `measure.py` applies unchanged), cases in `openfoam/cases/of48|of96|of192`. Start environment: `source /etc/profile.d/openfoam-14.sh; unsetopt NOMATCH; ofoam` (or just run `source /opt/OpenFOAM/OpenFOAM-14/etc/bashrc` in bash). View in ParaView: `cd openfoam/cases/of96 && touch of96.foam && paraview of96.foam`.
 
 Deviations from my solver, forced by the solver's behaviour (not chosen for convenience):
@@ -214,6 +241,13 @@ Not done: matching the limiter (van Albada) in OpenFOAM, a grid-convergence orde
 Residual history identical (to the digit) with and without the symmetry plane and with and without the asymmetric seed (0.34 / 0.36 / 0.37 at 30k/40k/50k): the front-shock limit cycle is intrinsic, not a symmetry-plane or wake effect; largest residual is a symmetric pair at +-26 deg. Unseeded run stays mirror-symmetric to round-off (max drho 3e-9). Seeded run grows an asymmetric wake (max drho 0.137, max dv 3.1 at theta ~177 deg; rms drho 3.7e-3 vs 1.1e-2 for HLLC+char) with the front shock unchanged (upper-half kappa0 at ell = 0.1/0.2/0.4 R: 0.598 / 0.460 / 0.432, CV 0.439, same in both runs).
 
 ## Diagnosis: low kappa0 (0.181 / 0.333) for HLLC + char at 192x480 (`hc_char_192`, `hcf_192_seed`)
+
+![Stagnation curvature against smoothing length for the 192x480 variants and OpenFOAM; dotted line is Billig.](figures/png/06_kappa0_scale_space_192.png)
+*Stagnation curvature against smoothing length for the 192x480 variants and OpenFOAM; dotted line is Billig.*
+
+![Monte Carlo distribution of the stagnation curvature on a smooth curve (true kappa0 = 0.433) for shock-position noise of 0.12h and 0.05h.](figures/png/09_montecarlo.png)
+*Monte Carlo distribution of the stagnation curvature on a smooth curve (true kappa0 = 0.433) for shock-position noise of 0.12h and 0.05h.*
+
 Not a shock-shape difference. Findings:
 - Stand-off (0.4476) and the shape error against Billig (-0.008 R, same offset as `grid_192`/`v_char`) are normal; the near-axis points of `hc_char_192` differ from `grid_192` by only 0.0004-0.0007 R (0.1-0.2 cell, h = 0.0038 R) on average.
 - One localised point at y = 0.083 is displaced by 0.0019 R (~0.5 cell) from its neighbours (the residual of the near-axis points about a quartic is 0.00044 R rms otherwise). A smoothing length of 0.1 R spans only ~8 points, so this one point drives kappa0(0.1).
@@ -238,6 +272,13 @@ The localiser is not at fault; the field itself has a ~0.2-0.3 h position error 
 Conclusion: kappa0 at ell = 0.1 R has a noise floor of +-0.15 to +-0.3 at 192x480 for ANY estimator, 2x worse for HLLC than HLLE, and 0.4 R (+-0.01) is the only smoothing length where the front-shock curvature is resolved above that noise. Only the HLLC jitter amplitude is a solver property; its sign on any given ray (hence 0.18 here, not 0.7) is chance. Not done: tracing the jitter to a specific HLLC flux term (e.g. an HLLC-to-HLLE switch near the shock) and confirming it vanishes.
 
 ### Tracing the HLLC jitter to a flux term (`euler2d_v3`, `run_trace.sh`, `run_trace2.sh`, `jitter.py`)
+
+![Near-axis shock-position jitter in cell heights for the flux variants at 96x240 and 192x480.](figures/png/08_jitter_summary.png)
+*Near-axis shock-position jitter in cell heights for the flux variants at 96x240 and 192x480.*
+
+![Post-shock density near the axis at 192x480: HLLC, shear-diffused HLLC, sensor-gated variant, HLLE.](figures/png/02_shock_zoom_192.png)
+*Post-shock density near the axis at 192x480: HLLC, shear-diffused HLLC, sensor-gated variant, HLLE.*
+
 `euler2d.c` (build `gcc -O3 -fopenmp euler2d.c -lm -o euler2d_v3`; with no new env vars it reproduces `euler2d_v2` exactly: residual 2.156033 after 3000 its at 96x240, and `tr192_hllc` reproduces `hc_char_192` to the printed digits) now takes per-face-direction switches: `FLUXI/FLUXJ` (flux kind on i-faces = between rays, theta direction; j-faces = radial), `EPSI/EPSJ` (consistent blend F = F_HLLE + eps (F_HLLC - F_HLLE)), `SHEARI/SHEARJ` (star states carry the tangential velocity of the HLL average state instead of each side's own, kinetic energy adjusted consistently; this removes the resolved shear wave and keeps the contact for rho, p), and `MASKI/MASKJ` (swap single flux components to HLLE). Metric (`jitter.py`): rms ray-to-ray deviation of the post-shock plateau density (%) and of the mass-conserving shock position (cell units h) about a smooth cubic in y^2. 96x240 / 192x480, HLLC + van Albada + char recon, 30000 / 40000 its.
 
 Near the axis (|y| < 0.9), where the jitter that matters for kappa0 lives:
@@ -263,6 +304,19 @@ Near axis (|y| < 0.9, only 9 rays): position jitter HLLC 0.067 h, HLLE 0.012, sh
 Updated conclusion on the shear-wave term: strongest evidence at 96x240 and 192x480 (near-axis position jitter back to the HLLE level when both face directions are diffused), consistent but not confirmatory at 48x120. Remaining untested: wake shear-layer damage from domain-wide diffusion, a converged shear-diffused 192x480 run, and applying the diffusion only near the shock (a shock sensor) so the wake keeps HLLC's resolution.
 
 ## Shock-sensor-gated shear diffusion, wake damage, 100k-iteration 192x480 runs
+
+![Post-shock plateau density along the shock at 192x480 and its deviation from a smooth cubic in y^2.](figures/png/03_plateau_jitter_192.png)
+*Post-shock plateau density along the shock at 192x480 and its deviation from a smooth cubic in y^2.*
+
+![Relative density difference to HLLC at 96x240: shear diffusion everywhere against sensor-gated diffusion (wake damage map).](figures/png/04_wake_difference_96.png)
+*Relative density difference to HLLC at 96x240: shear diffusion everywhere against sensor-gated diffusion (wake damage map).*
+
+![ParaView render, 192x480 half-plane: density of the HLLC run.](figures/png/pv_density.png)
+*ParaView render, 192x480 half-plane: density of the HLLC run.*
+
+![ParaView render, 192x480 half-plane: Mach number of the sensor-gated shear-diffused run.](figures/png/pv_mach.png)
+*ParaView render, 192x480 half-plane: Mach number of the sensor-gated shear-diffused run.*
+
 
 New in `euler2d.c` (`euler2d_v4`; backup `euler2d_pre_sensor.c`): `SHKTHR=t` applies the SHEARI/SHEARJ shear-wave diffusion only on faces
 next to a cell whose largest relative pressure difference to a neighbour (`csens`) exceeds `t`. `wake.py ref run...` compares a run to a
@@ -304,10 +358,8 @@ kappa0 at l=0.1/0.2/0.4 R (CV): HLLC 0.181/0.333/0.425 (0.390); shear everywhere
 - The t=20 192x480 run has the largest residual (1.09), so sensor gating at that threshold may excite wake unsteadiness; not investigated.
 - kappa0 at l=0.1 R moves from 0.18 (HLLC) to about 0.63 (all shear variants), i.e. away from and above the smooth-curve value 0.433, and the CV value rises to 0.49-0.51. Reduced jitter did not make kappa0(0.1 R) accurate; l=0.4 R (0.425-0.427) remains the only reliable value. Do not read the shear-diffused kappa0(0.1 R) as better.
 
-## Figures (`figs/`, made by `make_figs.py`; ParaView renders by `paraview/render.py`)
-`01_flowfield_96.png` density and Mach (converged 96x240 HLLE), `02_shock_zoom_192.png` post-shock density streaks near the axis for HLLC / shear diffusion / sensor / HLLE,
-`03_plateau_jitter_192.png` plateau density and its ray-to-ray deviation, `04_wake_difference_96.png` relative density difference to HLLC (wake damage map),
-`05_openfoam_vs_mine.png` kappa(y) mine vs OpenFOAM per grid, `06_kappa0_scale_space_192.png` kappa0 vs smoothing length, `pv_density_192_hllc.png` / `pv_mach_192_sens20.png` ParaView renders.
+## Figures (colour PNGs in `figures/png/`; vector PDFs in `figures/color/` and `figures/bw/`)
+The figures above are the paper's colour set, rendered to PNG for the README (`pdftoppm -r 130`). The PDFs, a black-and-white set and the generating scripts (`python-src/make_figs*.py`, `julia-src/figures.jl`, `paraview/render.py`) are in the paths named in the next section.
 Note: the half-plane solution is mirrored for the full-plane views; cell centres do not reach y=0, so a thin white strip along the axis is a plotting gap, not data. The wedge-shaped structure in the wake is on the grid's coarse outer rays.
 
 ## Paper, Julia figures, colour/B&W figure sets (`paper/`, `julia-src/figures.jl`, `figures/color/`, `figures/bw/`)
