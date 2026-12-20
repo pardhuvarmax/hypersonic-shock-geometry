@@ -89,6 +89,7 @@ Stand-off 0.4474 (+1.8% vs Billig); kappa0(ell=0.1,0.2,0.4 R; erf) = 0.470, 0.47
 First fully converged solution in this study.
 
 ## Grid study, HLLE + van Albada, Mach 6 (`run_grid.sh`, `runs/grid_48`, `runs/long_hlle_va`, `runs/grid_192`)
+
 | grid | converged | standoff (Billig 0.4395) | kappa0 at ell = 0.1 / 0.2 / 0.4 R (erf; Billig 0.421) | CV kappa0 | shape RMS |
 |---|---|---|---|---|---|
 | 48x120 | yes (40448 its) | 0.4481 (+2.0%) | 0.366 / 0.455 / 0.444 | 0.454 | 0.0124 |
@@ -139,6 +140,7 @@ Smoothing is now in PHYSICAL units (ell in units of R) so grids compare like for
 | 192x480 (plateau) | grad / mid / erf | 0.520 / 0.106 / 0.115 | erf 0.532 0.604 0.430 0.429 | grad 0.746, mid 0.439, erf 0.428 |
 | 192x480 char recon | grad / mid / erf | 0.543 / 0.119 / 0.103 | erf 0.592 0.630 0.464 0.429 | grad 0.431, mid 0.428, erf 0.644 |
 | 192x480 symfo8 | grad / mid / erf | 0.515 / 0.101 / 0.106 | erf 0.541 0.591 0.575 0.505 | grad 0.739, mid 0.384, erf 0.538 |
+
 Billig kappa0 = 0.4212. Erf fit: median shock width w/h = 0.86 / 1.02 / 1.06 (48/96/192), fit sigma_xi/h ~0.08-0.10.
 
 Findings: both normal-based estimators cut point scatter ~4-5x on the finer grids (0.1 h vs 0.4-0.5 h) and remove the pathological 192x480 values (0.70, 0.00). Erf is NOT better than the simple midpoint on scatter. kappa0 still depends on the smoothing length: erf is biased high and midpoint low for ell <= 0.1 R; for ell >= 0.2 R values sit 0.43-0.48. GCV-erf kappa0 on the 48/96/192 baselines = 0.455, 0.432, 0.428 (192 not converged; GCV picked a too-small scale on the char run -> 0.644, so GCV alone is not safe).
@@ -155,6 +157,7 @@ All kappa0 values quoted ABOVE this section from the earlier grid study / varian
 - **Visuals:** `.vtk` files regenerated for all runs (`analyze_all.py --vtk`); ParaView images (white background, black labels) regenerated for `grid_48`, `long_hlle_va`, `grid_192` (`runs/<case>/density.png`, `mach.png`). Images for other cases are not regenerated.
 
 ## HLLC + characteristic reconstruction (`run_hllc_char.sh`; van Albada; `runs/hc_*`; env RECON=char)
+
 | run | residual | shock-position std on probe rays 20/45/90 deg (cells) | where the residual sits | kappa0 ell=0.1/0.2/0.4 R [UNCONV] |
 |---|---|---|---|---|
 | 48x120 prim (control) | 1.1e-1 | 0.08 / 0.11 / 0.06 | 74% within 3 cells of the shock, flank 28-43 deg | [0.537 / 0.557 / 0.417] |
@@ -162,9 +165,11 @@ All kappa0 values quoted ABOVE this section from the earlier grid study / varian
 | 96x240 prim (20k its, `probe_hllc_va`) | 1.9e-1 | 0.003 / 0.10 / 0.03 | shock flank | [0.485 / 0.350 / 0.397] |
 | 96x240 char | 1.2e-1 | 0.00 / 0.075 / 0.006 | 37% near shock, ~48 deg flank | [0.615 / 0.505 / 0.439] |
 | 192x480 char (60k its) | 2.3e-1 | 0.00 / 0.00 / 0.00 | rear of the cylinder (theta ~157 deg, r=1.18), 0% near the front shock | [0.181 / 0.333 / 0.425] |
+
 Result: HLLC+char does NOT converge at any grid (residual 0.1-0.3 throughout; HLLE+vA converges on 48 and 96). Characteristic reconstruction does freeze the front shock at 96-192 (std ~0 on most probe rays) and cuts point scatter (0.094 vs 0.22 h at 48x120; 0.146 vs 0.197 at 96x240), but the unsteadiness moves elsewhere: the 45 deg flank at 96x240, the rear/wake region at 192x480. At 192x480 the front shock is steady while the global residual is not, so front-shock quantities there may be usable, but kappa0 at ell <= 0.2 R is poor (0.18, 0.33 vs 0.43-0.48 for converged HLLE) and I have not diagnosed why. The rear-flow unsteadiness could be physical (HLLC is less dissipative on shear layers, and the symmetry plane may mask asymmetric shedding) or numerical; not tested.
 
 ## HLLC + characteristic reconstruction on the FULL plane (`run_hllc_full.sh`, `runs/hcf_*`; FULL=1, PERT = seed amplitude)
+
 | run | residual (last) | mirror asymmetry of the final field (upper vs mirrored lower half) | residual location |
 |---|---|---|---|
 | 96x240 half-plane (`hc_char_96`) | 1.2e-1 | - | ~48 deg flank |
@@ -172,6 +177,7 @@ Result: HLLC+char does NOT converge at any grid (residual 0.1-0.3 throughout; HL
 | 96x240 full, seed 1e-3 | 1.3e-1 | max drho 4.7e-2 (at the 48 deg flank), rms 7.8e-4 | flank |
 | 192x480 half-plane (`hc_char_192`) | 2.3e-1 | - | rear, theta ~157 deg, r 1.18 |
 | 192x480 full, seed 1e-3 | 3.0e-1 | **max drho 0.32, max dv 3.7 at theta 176 deg, r 2.26 (wake); rms drho 1.1e-2** | rear, theta ~159 deg, r 1.16 (40% of sum-sq in the rear angular bands) |
+
 Findings: (1) the 96x240 flank unsteadiness is symmetric and not a symmetry-plane artefact (unseeded full plane reproduces the half plane to round-off). (2) At 192x480 the rear flow is genuinely unsteady, and with the symmetry plane removed (seeded) a large asymmetric wake develops: the rear-flow residual there is a flow instability, not a boundary artefact. (3) The front shock is unaffected: upper-half kappa0 on the full-plane runs equals the half-plane values to 3 decimals ([0.181 0.333 0.425] at 192, [0.615 0.505 0.439] at 96), and front-shock radius differs between upper and lower half by less than one cell (measure is cell-quantised). So the odd low kappa0 at 192x480 (ell <= 0.2 R) is NOT caused by wake asymmetry; its cause is still undiagnosed.
 Not tested: unseeded 192x480 full plane (whether round-off alone triggers the asymmetry), other seed amplitudes, longer runs (does the wake reach a periodic state?), HLLE on the full plane at 192x480 (the converged-flux wake).
 
@@ -273,7 +279,7 @@ Residuals at 30000 its: t=10 7.5e-2, t=20 4.8e-2 (not converged).
 
 **192x480, 100000 its (near axis |y|<0.9, 38 rays; position jitter / plateau jitter)**
 
-| variant | near axis | |y|<1.5 | wake drho vs HLLC | mean residual, 80-100k |
+| variant | near axis | \|y\|<1.5 | wake drho vs HLLC | mean residual, 80-100k |
 |---|---|---|---|---|
 | HLLC | 0.084 h / 1.35% | 0.102 h / 1.94% | - | 0.10 |
 | shear everywhere | 0.046 h / 0.97% | 0.101 h / 1.45% | 39% | 0.24 |
