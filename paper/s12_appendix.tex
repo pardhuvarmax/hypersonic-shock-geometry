@@ -1,38 +1,38 @@
 \appendix
 \section{Software, data and reproduction}\label{app:repro}
 \subsection{Components}
-Table~\ref{tab:files} lists the components of the repository and the language of each. All scripts run from that directory; Python uses a project virtual environment (\code{numpy}, \code{scipy}, \code{matplotlib}, \code{jupyterlab}) invoked as \code{python -I} so that stray modules in the working directory cannot shadow the standard library; the Julia project in \code{julia/} pins \code{CairoMakie}.
+Table~\ref{tab:files} lists the components of the repository and the language of each. All scripts run from the repository root (solver launchers are in \code{scripts/}, binaries in \code{bin/}); Python uses a project virtual environment (\code{numpy}, \code{scipy}, \code{matplotlib}, \code{jupyterlab}) invoked as \code{python -I} so that stray modules in the working directory cannot shadow the standard library; the Julia project in \code{julia-src/} pins \code{CairoMakie}.
 
 \begin{table*}[t]\centering\small
 \caption{Components of the study.}\label{tab:files}
 \begin{tabular}{p{4.6cm}p{2.0cm}p{9.5cm}}
 File & Language & Purpose\\[2pt]
-\code{euler2d.c} & C/OpenMP & Euler solver: MUSCL, four limiters, HLLC/HLLE/Rusanov, SSP-RK2, local time stepping, characteristic reconstruction, per-direction flux controls, shock sensor.\\
-\code{shockloc.py} & Python & Erf, midpoint and gradient localisers along the pressure-gradient normal.\\
-\code{measure.py} & Python & Smoothing spline, physical smoothing length, cross-validation, robust spline, reliability flags.\\
-\code{jitter.py}, \code{wake.py} & Python & Ray-to-ray jitter metric; wake comparison against a reference run.\\
-\code{analyze\_all.py} & Python & Measures every run, writes the run table and summary figure.\\
-\code{init\_run.ipynb} & Jupyter & Executed notebook reproducing the main tables and figures.\\
-\code{julia/reference.jl} & Julia & Analytic references (normal shock, Billig, $\theta$--$\beta$--$M$).\\
-\code{julia/figures.jl} & Julia & Figures~\ref{fig:billig}, \ref{fig:ns}, \ref{fig:fields}, \ref{fig:shockbillig}, \ref{fig:stag}, \ref{fig:tbm} and the independent shock measurement.\\
+\code{c-src/euler2d.c} & C/OpenMP & Euler solver: MUSCL, four limiters, HLLC/HLLE/Rusanov, SSP-RK2, local time stepping, characteristic reconstruction, per-direction flux controls, shock sensor.\\
+\code{python-src/shockloc.py} & Python & Erf, midpoint and gradient localisers along the pressure-gradient normal.\\
+\code{python-src/measure.py} & Python & Smoothing spline, physical smoothing length, cross-validation, robust spline, reliability flags.\\
+\code{python-src/jitter.py}, \code{python-src/wake.py} & Python & Ray-to-ray jitter metric; wake comparison against a reference run.\\
+\code{python-src/analyze\_all.py} & Python & Measures every run, writes the run table and summary figure.\\
+\code{notebooks/init\_run.ipynb} & Jupyter & Executed notebook reproducing the main tables and figures.\\
+\code{julia-src/reference.jl} & Julia & Analytic references (normal shock, Billig, $\theta$--$\beta$--$M$).\\
+\code{julia-src/figures.jl} & Julia & Figures~\ref{fig:billig}, \ref{fig:ns}, \ref{fig:fields}, \ref{fig:shockbillig}, \ref{fig:stag}, \ref{fig:tbm} and the independent shock measurement.\\
 \code{paraview/render.py} & ParaView & Density and Mach renders from VTK files.\\
 \code{openfoam/} & OpenFOAM 14 & Case generator, runner, conversion to the solver's output format, converted fields.\\
-\code{make\_figs.py}, \code{make\_figs\_bw.py} & Python & Colour and black-and-white versions of the remaining figures.\\
+\code{python-src/make\_figs*.py} & Python & Colour and black-and-white versions of the remaining figures, written to \code{figures/color} and \code{figures/bw}.\\
 \code{paper/} & \LaTeX & This document (\code{main.tex} and section files).\\
 \end{tabular}
 \end{table*}
 
 \subsection{Commands}
 \begin{itemize}
-\item Solver: \code{gcc -O3 -fopenmp euler2d.c -lm -o euler2d} then \code{euler2d Mach Nth Nr limiter flux iters offset out [freeze\_it]}, with limiter $0\ldots3$ (minmod, van Leer, van Albada, superbee) and flux $0\ldots2$ (HLLC, HLLE, Rusanov). Environment switches: \code{RECON=char|cons}, \code{STARTUP}, \code{HYB}, \code{SYMFO}, \code{FULL}, \code{PERT}, \code{CFL}, \code{FLUXI/FLUXJ}, \code{EPSI/EPSJ}, \code{SHEARI/SHEARJ}, \code{MASKI/MASKJ}, \code{SHKTHR}.
-\item Measurement: \code{measure.py}, \code{analyze\_all.py [--vtk]}, \code{jitter.py run \ldots}, \code{wake.py ref run \ldots}.
-\item Julia: \code{julia --project=julia julia/figures.jl} (set \code{COLOR=1} for the colour set).
+\item Solver: \code{gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d} then \code{bin/euler2d Mach Nth Nr limiter flux iters offset out [freeze\_it]}, with limiter $0\ldots3$ (minmod, van Leer, van Albada, superbee) and flux $0\ldots2$ (HLLC, HLLE, Rusanov). Environment switches: \code{RECON=char|cons}, \code{STARTUP}, \code{HYB}, \code{SYMFO}, \code{FULL}, \code{PERT}, \code{CFL}, \code{FLUXI/FLUXJ}, \code{EPSI/EPSJ}, \code{SHEARI/SHEARJ}, \code{MASKI/MASKJ}, \code{SHKTHR}.
+\item Measurement: \code{python-src/measure.py}, \code{python-src/analyze\_all.py [--vtk]}, \code{python-src/jitter.py run \ldots}, \code{python-src/wake.py ref run \ldots}.
+\item Julia: \code{julia --project=julia-src julia-src/figures.jl} (set \code{COLOR=1} for the colour set).
 \item OpenFOAM: \code{openfoam/run\_of.sh tag Nt\_half Nr NPROC [INIT\_FROM]}, \code{openfoam/to\_sol.py}.
 \item Document: \code{make -C paper} builds both versions.
 \end{itemize}
 
 \section{Run catalogue (selected)}
-Table~\ref{tab:runs} lists the runs that carry the main conclusions with their final residuals and status. The complete table of $80$ runs, with all smoothing scales, is in \code{analysis\_table.txt}.
+Table~\ref{tab:runs} lists the runs that carry the main conclusions with their final residuals and status. The complete table of $80$ runs, with all smoothing scales, is in \code{results/analysis\_table.txt}.
 
 \begin{table*}[t]\centering\small
 \caption{Selected runs (van Albada unless noted; $\ell$ in units of $R$).}\label{tab:runs}
@@ -91,7 +91,7 @@ For each cell, $s_{ij}=\max_{q\in\mathcal N(i,j)}|p_q-p_{ij}|/\min(p_q,p_{ij})$ 
 \end{description}
 
 \section{Complete run table}
-Tables~\ref{tab:all1} and \ref{tab:all2} reproduce \code{analysis\_table.txt}. Brackets mark curvatures of unconverged runs; $\ell$ is in units of $R$; the final residual is that of the last logged iteration. Run names are those of the \code{runs/} directory (prefixes: \code{tr} for the HLLC-trace experiments, \code{hc} for HLLC with characteristic reconstruction, \code{hef}/\code{hcf} for full-plane runs, \code{v} for the candidate tests of Section~\ref{sec:cycle}).
+Tables~\ref{tab:all1} and \ref{tab:all2} reproduce \code{results/analysis\_table.txt}. Brackets mark curvatures of unconverged runs; $\ell$ is in units of $R$; the final residual is that of the last logged iteration. Run names are those of the \code{runs/} directory (prefixes: \code{tr} for the HLLC-trace experiments, \code{hc} for HLLC with characteristic reconstruction, \code{hef}/\code{hcf} for full-plane runs, \code{v} for the candidate tests of Section~\ref{sec:cycle}).
 \begin{table*}[t]\centering\scriptsize\setlength{\tabcolsep}{4pt}
 \caption{All runs, part 1.}\label{tab:all1}
 \begin{tabular}{lrlrrrrrrr}

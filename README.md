@@ -1,13 +1,24 @@
 # hypersonic-shock-geometry: Mach 6 cylinder bow shock (proposal T6, minimal version)
 
-| Tool | File |
+## Repository layout
+All commands are run from the repository root (`.venv/bin/python -I python-src/<script>.py`).
+
+| Path | Contents |
 |---|---|
-| C + OpenMP solver (MUSCL, 4 limiters, HLLC/HLLE, SSP-RK2, local dt) | `euler2d.c` (build: `gcc -O3 -fopenmp euler2d.c -lm -o euler2d`) |
-| Python shock geometry (localise, spline, curvature, Billig compare) | `shockgeom.py`, `analyze_all.py` |
-| Jupyter | `init_run.ipynb` (`.venv/bin/jupyter lab`) |
-| Julia analytic references | `julia/reference.jl M [sol.dat]` |
-| ParaView | `paraview/render.py` (`pvpython --force-offscreen-rendering`) |
-| Run configs | `run_all.sh`, `run_rest.sh`; output in `runs/<case>/` |
+| `c-src/euler2d.c` | C + OpenMP Euler solver (MUSCL, 4 limiters, HLLC/HLLE/Rusanov, SSP-RK2, local dt, characteristic reconstruction, per-direction flux controls, shock sensor). Build: `gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d`. `c-src/variants/` holds older source snapshots used for regression checks. |
+| `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4` are the builds referred to below). |
+| `python-src/` | `shockgeom.py`, `shockloc.py`, `measure.py`, `compare_loc.py` (geometry pipeline); `analyze_all.py`, `jitter.py`, `wake.py` (analysis); `make_figs_bw.py`, `make_figs_color.py`, `make_figs2.py`, `make_figs3.py` (figures). |
+| `scripts/` | `run_*.sh` experiment launchers; each `cd`s into `runs/` itself and calls `../../bin/euler2d*`. Outputs go to `runs/<case>/`. |
+| `runs/` | One directory per run (`residual.log`, `shockpos.log`, `sol.dat`, ...). Large fields are git-ignored. |
+| `results/` | `analysis_table.txt` (`python python-src/analyze_all.py > results/analysis_table.txt`) and `shock_geometry.png`. |
+| `notebooks/` | `init_run.ipynb` (executed notebook; `.venv/bin/jupyter lab`). |
+| `julia-src/` | `reference.jl` (analytic references), `figures.jl` (CairoMakie figures + independent shock measurement). |
+| `paraview/` | `render.py` (`pvpython --force-offscreen-rendering paraview/render.py runs/<case>`). |
+| `openfoam/` | OpenFOAM-14 cross-check: case generator, runner, converter, converted fields in `openfoam/sol/`. |
+| `figures/` | `bw/` and `color/`: the same figure set in black-and-white and colour (PDF/PNG). |
+| `paper/` | LaTeX sources and the built reports `report_color.pdf`, `report_bw.pdf` (`make -C paper`). |
+
+The sections below are a chronological log. They mention scripts and binaries by their bare names (for example `run_freeze.sh`, `euler2d_v2`, `measure.py`); find them in `scripts/`, `bin/`, `python-src/`, `c-src/` respectively. Older entries also refer to `figs/`, which was removed (superseded by `figures/`).
 
 ## Results (M=6, Billig: standoff 0.4395, kappa0 0.4212) - current, erf pipeline
 Regenerate with `python analyze_all.py [--vtk] > analysis_table.txt` (the script prints the table; it only writes `shock_geometry.png` itself); notebook `init_run.ipynb`.
@@ -282,8 +293,8 @@ kappa0 at l=0.1/0.2/0.4 R (CV): HLLC 0.181/0.333/0.425 (0.390); shear everywhere
 `05_openfoam_vs_mine.png` kappa(y) mine vs OpenFOAM per grid, `06_kappa0_scale_space_192.png` kappa0 vs smoothing length, `pv_density_192_hllc.png` / `pv_mach_192_sens20.png` ParaView renders.
 Note: the half-plane solution is mirrored for the full-plane views; cell centres do not reach y=0, so a thin white strip along the axis is a plotting gap, not data. The wedge-shaped structure in the wake is on the grid's coarse outer rays.
 
-## Paper, Julia figures, colour/B&W figure sets (`paper/`, `julia/figures.jl`, `figs_color/`, `figs_bw/`)
+## Paper, Julia figures, colour/B&W figure sets (`paper/`, `julia-src/figures.jl`, `figures/color/`, `figures/bw/`)
 - `paper/report_color.pdf` and `paper/report_bw.pdf` (20 pages, two columns, justified, no boxes/rules; the two differ only in the figures). Build: `make -C paper` (sources `paper/main.tex` + `s*.tex`; the colour version defines `\COLORFIGS`).
-- Figures: `julia/figures.jl` (CairoMakie; `COLOR=1` for the colour set; also an independent Julia shock measurement, `figs_*/julia_results.txt`), `make_figs_color.py`, `make_figs_bw.py`, `make_figs2.py` (residual histories, jitter summary, Monte Carlo; `MODE=bw|color`), `make_figs3.py` (kappa(y) vs Billig's analytic profile).
+- Figures: `julia-src/figures.jl` (CairoMakie; `COLOR=1` for the colour set; also an independent Julia shock measurement, `figures/*/julia_results.txt`), `python-src/make_figs_color.py`, `python-src/make_figs_bw.py`, `python-src/make_figs2.py` (residual histories, jitter summary, Monte Carlo; `MODE=bw|color`), `python-src/make_figs3.py` (kappa(y) vs Billig's analytic profile).
 - References were checked against ADS / AMS / Springer / Wiley records; DOIs added. Einfeldt (SINUM 25, 294-318, 1988) is confirmed only by one secondary reference list; the Toro textbook was not looked up.
 - Corrections made while writing: (1) `analysis_table.txt` had not been regenerated since an earlier session (`analyze_all.py` only prints it); it is now rewritten from the 80-run output (2 OK, 5 STALL, 73 UNCONV). (2) The Monte Carlo was re-run reproducibly (`make_figs2.py`, seed 7): sigma = 0.12 h gives kappa0(0.1 R) = 0.47 +- 0.30, P(<=0.19) = 20.5%; sigma = 0.05 h gives 0.43 +- 0.15, P = 5.6% (the 4% quoted above came from a different set of draws). (3) The curvature scale-space curves are flat to 0.6 R (0.431-0.435); no over-smoothing bias is visible. (4) Error scaling is sigma_kappa ~ sigma_x * sqrt(ds) / ell^(5/2), not ell^-2.

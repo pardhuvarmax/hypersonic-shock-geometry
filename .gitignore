@@ -2,8 +2,7 @@
 .venv/
 __pycache__/
 *.pyc
-euler2d
-euler2d_v*
+bin/
 # bulky generated data (regenerate with the run_*.sh scripts / openfoam/run_of.sh)
 runs/*/sol.dat
 runs/*/resfield.dat
