@@ -1,0 +1,29 @@
+\section{Outlook: from the pilot to the Mach 4--20 programme}\label{sec:outlook}
+The proposal's test T6 spans $M=4$--$20$. Table~\ref{tab:billigM} lists Billig's predictions across that range, computed from eqs.~\eqref{eq:billigd}--\eqref{eq:billigr}. Two trends matter for the measurement. The stagnation curvature grows from $0.33$ to $0.59$ as the Mach number rises, so the shock becomes more sharply curved and the smoothing length that is acceptable in absolute terms shrinks, while the stand-off falls only from $0.52R$ to $0.39R$ and the shock lies closer to the body, leaving fewer cells between wall and shock at a fixed grid. The asymptotic wave angle, $\mu=\arcsin(1/M)$, drops from $14.5^\circ$ to $2.9^\circ$, so the shock becomes nearly parallel to the free stream at moderate $y$ and the downstream region over which the curvature of the shock affects the flow elongates. The outer boundary $r_{\max}=4$ used here for $M<8$ must be extended accordingly.
+
+\begin{table}[t]\centering\small
+\caption{Billig's predictions across the proposal's Mach range.}\label{tab:billigM}
+\begin{tabular}{rrrrr}
+$M$ & $\Delta/R$ & $R_c/R$ & $\kz R$ & $\mu$ (deg)\\[2pt]
+4 & 0.517 & 3.053 & 0.328 & 14.5\\
+6 & 0.440 & 2.374 & 0.421 & 9.6\\
+8 & 0.415 & 2.106 & 0.475 & 7.2\\
+10 & 0.405 & 1.960 & 0.510 & 5.7\\
+15 & 0.394 & 1.777 & 0.563 & 3.8\\
+20 & 0.391 & 1.689 & 0.592 & 2.9\\
+\end{tabular}
+\end{table}
+
+\subsection{Resolution required for a given curvature accuracy}
+Equation~\eqref{eq:sigmak} can be turned into a rough resolution requirement. Calibrating the constant on the $192\times480$ Monte Carlo ($\sigma_x=0.05h$, $\Delta s\approx0.024R$ near the axis, $\sigma_\kappa=0.15$ at $\ell=0.1R$) gives $C\approx16$. Solving for the smallest smoothing length with $\sigma_\kappa\le0.02$ then gives $\ell_{\min}\approx0.51R$, $0.34R$, $0.22R$ and $0.15R$ for the four grids in which the radial cell count is $120$, $240$, $480$ and $960$ (with the angular count scaled likewise), i.e.\ $\ell_{\min}\propto h^{0.6}$. Reaching $\ell=0.1R$ at that accuracy would need a radial resolution of the order of $1800$ cells, if the noise were white at HLLE level; with HLLC-type jitter it would be worse. This is a heuristic estimate resting on a single calibration and on white noise, but it is useful for planning: it says that the finest scale at which the proposal's curvature can be validated on grids of this size is about $0.2$--$0.3R$, and it says what a more precise localiser must achieve to push this further.
+
+\subsection{Plan}
+The following follow-ups would extend the pilot at modest cost, in order of expected value.
+\begin{enumerate}
+\item \emph{Shock fitting at the apex or adaptive refinement.} Remove the grid alignment that causes both the limit cycle and the jitter, and measure how much the noise floor drops.
+\item \emph{A limiter-matched OpenFOAM or second independent code} with a smooth limiter, to test whether the $192\times480$ limit cycle is a limiter effect, as the HLLE limiter-smoothness results suggest.
+\item \emph{Mach sweep} $M=4,8,10,15,20$ at $96\times240$ and $192\times480$ with the physical smoothing length scaled to the Billig curvature radius at each Mach number.
+\item \emph{The eight-offset ensemble} specified in the proposal, to average the sub-cell shock position out of the curvature estimate, which might lower the noise floor by a factor that can be tested directly against eq.~\eqref{eq:sigmak}.
+\item \emph{Oblique-shock cases} (wedge, cone) with the $\theta$--$\beta$--$M$ relations of Figure~\ref{fig:tbm}, whose shocks have zero curvature and give a pure measure of the noise.
+\item \emph{A converged sensor-gated HLLC} run at $192\times480$ with a shear-layer-resolving wake, once the wake limit cycle is understood.
+\end{enumerate}

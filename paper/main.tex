@@ -1,0 +1,56 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,top=2.1cm,bottom=2.2cm,left=1.9cm,right=1.9cm,columnsep=0.7cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath,bm}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{float}
+\captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=false,skip=4pt}
+\titleformat{\section}{\normalfont\bfseries\large}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\normalfont\itshape\normalsize}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.1ex plus .3ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.9ex plus .2ex}{0.4ex}
+\setlist{nosep,leftmargin=1.3em,itemsep=1pt}
+\setlength{\parindent}{1.1em}\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.08}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+\fancyhead[L]{\small\itshape Differential-geometric analysis of a Mach-6 bow shock}
+\setlength{\headheight}{12pt}
+\emergencystretch=2em \tolerance=800 \hbadness=2000 \hfuzz=3pt
+\newcommand{\R}{\mathrm{R}}
+\newcommand{\kz}{\kappa_0} \newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\dd}{\mathrm{d}}
+\ifdefined\COLORFIGS\graphicspath{{../figs_color/}}\else\graphicspath{{../figs_bw/}}\fi
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\LARGE\bfseries Differential-Geometric Analysis of a Captured Bow Shock:\\[2pt] a Mach-6 Cylinder Study with Two Independent Finite-Volume Codes}\\[10pt]
+{\small Test case T6 (circular cylinder, $M_\infty=6$, inviscid, $\gamma=1.4$)}\\[8pt]
+\end{center}
+\begin{center}\begin{minipage}{0.88\textwidth}\small\textbf{Abstract.}\;
+We test, in a deliberately minimal form, the central idea of a research proposal on the differential geometry of captured shocks in two-dimensional hypersonic flow: that the curvature $\kappa(s)$ of a shock obtained from a higher-order finite-volume solution can be measured reliably enough to be compared with classical theory. A second-order MUSCL solver in C with OpenMP, a family of shock-localisation and spline-curvature estimators in Python, an analytic and independent measurement layer in Julia, and an OpenFOAM-14 cross-check are assembled around the Mach-6 flow over a circular cylinder. Stand-off distance agrees between two independent codes to $8\times10^{-4}R$ on every grid and lies $1.7$--$2.2\%$ above Billig's correlation in both; the stagnation-point pressure matches the Rayleigh pitot value to $0.1$--$0.4\%$. The stagnation shock curvature at a smoothing length of $0.4R$ converges to $\kz R=0.43\pm0.01$ against Billig's $0.421$, but at $0.1R$ it carries a noise floor of $\pm0.15$ to $\pm0.3$ that no estimator removes. The solver does not converge on the finest grid: a bounded limit cycle at the grid-aligned stagnation-line shock survives every tested remedy (CFL, start-up, symmetry plane, reconstruction variables, offset), while HLLC runs show ray-to-ray plateau jitter that we trace to the shear-wave term of the HLLC star state and mitigate with a shock-sensor-gated diffusion that leaves the wake within $1$--$2\%$. We document each experiment, including the negative ones, and state what remains unestablished.
+\end{minipage}\end{center}
+\vspace{6pt}}]
+\input{s1_intro}
+\input{s3_method}
+\input{s5_validation}
+\input{s6_convergence}
+\input{s7_limitcycle}
+\input{s8_hllc}
+\input{s9_noise}
+\input{s10_openfoam}
+\input{s10b_log}
+\input{s10c_outlook}
+\input{s11_discussion}
+\input{s12_appendix}
+\end{document}

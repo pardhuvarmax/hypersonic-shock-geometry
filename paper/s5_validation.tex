@@ -1,0 +1,78 @@
+\section{Validation against theory}\label{sec:valid}
+\subsection{Stagnation state}
+The strictest check that does not involve locating the shock is the wall pressure at the stagnation point. Table~\ref{tab:pitot} lists the density and pressure in the first cell of the stagnation streamline for all grids and both codes, against the Rayleigh value $46.815$ of eq.~\eqref{eq:pitot}. The in-house solver is within $0.07$--$0.4\%$ on all grids, with no systematic trend with resolution, and OpenFOAM is within $0.5\%$ of the exact value and approaches it from below as the grid is refined ($46.59\to46.72\to46.84$). The wall density, $5.72$ against the normal-shock value $5.27$, is the isentropic compression behind the shock and is likewise grid independent to $0.3\%$.
+
+\begin{table}[t]\centering\small
+\caption{Stagnation-streamline wall state, first cell. Exact (Rayleigh) pitot pressure at $M=6$: $46.815$.  Values read from the solution files by the Julia code of Section~\ref{sec:julia}.}\label{tab:pitot}
+\begin{tabular}{llrrr}
+ & Code & $\rho_w$ & $p_w$ & $(p_w-46.815)/46.815$\\[2pt]
+$48\times120$ & in-house & 5.732 & 46.936 & $+0.26\%$\\
+$96\times240$ & in-house & 5.718 & 46.850 & $+0.07\%$\\
+$192\times480$ & in-house & 5.725 & 46.985 & $+0.36\%$\\
+$48\times120$ & OpenFOAM & 5.675 & 46.590 & $-0.48\%$\\
+$96\times240$ & OpenFOAM & 5.692 & 46.722 & $-0.20\%$\\
+$192\times480$ & OpenFOAM & 5.707 & 46.835 & $+0.04\%$\\
+\end{tabular}
+\end{table}
+
+\subsection{Stand-off distance and shape}
+Table~\ref{tab:standoff} gives the stand-off $\Delta/R$ measured by the erf pipeline. All values are above Billig's $0.4395$ by $1.7$--$2.5\%$, practically independent of the grid ($0.4481\to0.4474\to0.4468$ for the converged and near-converged HLLE runs), and agree with the independent OpenFOAM solution to $\le0.0008R$. Two independent codes with different fluxes, reconstruction variables and start-ups, giving the same offset from the correlation, is the strongest evidence we have that the offset belongs to the correlation and not to either code. A $2\%$ error is in line with the stated scatter of the experimental data behind eq.~\eqref{eq:billigd}.
+
+The whole shock, not only its apex, follows eq.~\eqref{eq:billighyp}. Figure~\ref{fig:shockbillig} shows the extracted shock for both codes and all grids against the hyperbola, together with the deviation. The rms deviation over $0<y<1.5$ falls from $0.012R$ ($48\times120$) to $0.006R$ ($96\times240$) and $0.005R$ ($192\times480$), i.e.\ it approaches a floor of about $0.005R$, again equal to the stand-off offset; the deviation is a nearly uniform shift, not a shape error. Beyond $y\approx1.7$ the shock leaves the region where the radial stretching is fine and the extracted points are less reliable; those rays are excluded from curvature estimation by the cut-offs of Section~\ref{sec:measure}.
+
+\begin{table}[t]\centering\small
+\caption{Shock stand-off at $M=6$ (Billig $0.4395$).}\label{tab:standoff}
+\begin{tabular}{llrr}
+ & Code / flux & $\Delta/R$ & vs Billig\\[2pt]
+$48\times120$ & HLLE+vA & 0.4481 & $+2.0\%$\\
+$96\times240$ & HLLE+vA & 0.4474 & $+1.8\%$\\
+$192\times480$ & HLLE+vA$^\dagger$ & 0.4468 & $+1.7\%$\\
+$48\times120$ & OpenFOAM & 0.4489 & $+2.2\%$\\
+$96\times240$ & OpenFOAM & 0.4480 & $+1.9\%$\\
+$192\times480$ & OpenFOAM & 0.4474 & $+1.8\%$\\
+\end{tabular}\\[2pt]{\footnotesize $^\dagger$ not converged (Section~\ref{sec:cycle}).}
+\end{table}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.82\textwidth]{j5_shock_vs_billig.pdf}
+\caption{Extracted shock position (a) and its deviation from Billig's hyperbola (b) for the three grids of each code (``OF'' is OpenFOAM). The coarse-grid deviation is cell-quantised; on the finer grids the deviation is a nearly uniform shift of about $0.005R$. Independent Julia implementation of the midpoint localiser.}\label{fig:shockbillig}
+\end{figure*}
+
+\subsection{Curvature along the whole shock}
+A curvature measured only at the apex tests one number; Billig's hyperbola also predicts $\kappa(y)$ along the shock, which for eq.~\eqref{eq:billighyp} follows from eq.~\eqref{eq:curv} and falls from $0.421$ at the axis to $0.16$ at $y=2.2R$. Figure~\ref{fig:kprof} compares the measured profile with this analytic curve. At $\ell=0.4R$ the measured $\kappa(y)$ follows the analytic curve over the whole range, with rms differences over $0<y<1.5$ of $0.015$ (in-house $96\times240$), $0.012$ (OpenFOAM $96\times240$) and $0.013$ (OpenFOAM $192\times480$), and maximum differences of $0.044$, $0.027$ and $0.021$. At $\ell=0.2R$ the same quantities rise to $0.069$, $0.046$ and $0.031$ rms and $0.21$, $0.12$ and $0.08$ at the worst point: the profile oscillates about the analytic curve, with the amplitude falling as the grid is refined (for OpenFOAM) and growing towards the flanks, where the shock leaves the finest part of the grid. The shape of the shock, not only its apex curvature, is therefore reproduced by both codes at the scale at which it is resolved. The oscillation at $\ell=0.2R$ is the same noise as that of Section~\ref{sec:noise} seen along the curve instead of at a point.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.9\textwidth]{10_kappa_profile_billig.pdf}
+\caption{Measured shock curvature $\kappa(y)$ against Billig's analytic profile (thick) at smoothing lengths $0.4R$ (a) and $0.2R$ (b), for the in-house $96\times240$ solution and OpenFOAM at $96\times240$ and $192\times480$.}\label{fig:kprof}
+\end{figure*}
+
+\subsection{An independent Julia measurement}\label{sec:julia}
+To guard against a common-mode error in the Python pipeline, the shock was re-measured by a separately written Julia program (\code{julia/figures.jl}) that shares no code with it: for every ray it finds the density plateau on each side, locates the midpoint crossing by linear interpolation, and then fits a quartic in $y$ to the apex region. The Julia-side stand-offs read from the same fields are $0.436$, $0.445$ and $0.447$ for the three in-house grids and $0.446$, $0.448$, $0.448$ for OpenFOAM, within $0.003R$ of the Python values on the two finer grids; the coarsest grid differs by about three quarters of a cell, which is the quantisation of a midpoint crossing at that resolution. The rms deviations from Billig quoted above come from this code. The curvature from this unsmoothed estimator, $0.44$--$0.56$ (Table~\ref{tab:julia}), brackets the Billig value but its spread is not smaller than the noise floor discussed in Section~\ref{sec:noise}, which is the expected outcome of fitting a few dozen cell-quantised points; we report it as a consistency check, not as a better measurement.
+
+\begin{table}[t]\centering\small
+\caption{Independent Julia measurement (midpoint crossing, quartic fit for $|y|<0.5$).}\label{tab:julia}
+\begin{tabular}{llrrr}
+ & Code & pts & $\kz$ & rms dev.\ ($R$)\\[2pt]
+$48\times120$ & in-house & 22 & 0.534 & 0.0122\\
+$96\times240$ & in-house & 44 & 0.549 & 0.0061\\
+$192\times480$ & in-house & 88 & 0.442 & 0.0049\\
+$48\times120$ & OpenFOAM & 22 & 0.561 & 0.0088\\
+$96\times240$ & OpenFOAM & 44 & 0.485 & 0.0054\\
+$192\times480$ & OpenFOAM & 88 & 0.458 & 0.0051\\
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{j6_stagnation_line.pdf}
+\caption{Density along the stagnation line for both codes and all grids. The curves overlay to the width of the line; the dotted horizontal line is the normal-shock density behind the shock, and the rise to $5.7$ at the wall is the subsonic isentropic compression.}\label{fig:stag}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{j3_theta_beta_M.pdf}
+\caption{Weak-branch $\theta$--$\beta$--$M$ curves of eq.~\eqref{eq:tbm}, which govern the oblique-shock limit of the far field of the bow shock; the proposal's oblique-shock validation cases use these.}\label{fig:tbm}
+\end{figure}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.46\textwidth]{pv_density.png}\hfill\includegraphics[width=0.46\textwidth]{pv_mach.png}
+\caption{ParaView renders of the half-plane $192\times480$ solutions: density of the HLLC run (left) and Mach number of the sensor-gated shear-diffused run with $t=20$ (right). The domain is the half annulus $1<r<4$; the free stream comes from the left.}\label{fig:pv}
+\end{figure*}

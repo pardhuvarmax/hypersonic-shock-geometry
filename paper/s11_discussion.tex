@@ -1,0 +1,43 @@
+\section{Discussion}\label{sec:disc}
+\subsection{What has been established}
+\begin{enumerate}
+\item The in-house solver reproduces the exact stagnation pressure to $0.07$--$0.4\%$ and the OpenFOAM solution to $0.2\%$ in stand-off on all grids. The stand-off sits $1.7$--$2.2\%$ above Billig's correlation in \emph{both} codes and is grid independent to $0.2\%$; the offset is therefore attributed to the correlation. This attribution is an inference from two codes, not a proof.
+\item The shock follows Billig's hyperbola to within $0.005R$ rms over $0<y<1.5$ on the finest grids, as a nearly uniform shift.
+\item The stagnation curvature, quoted at $\ell\ge0.3R$, is $0.43\pm0.01$ in every well-behaved run of both codes and in the HLLC and shear-diffused variants alike; Billig's value is $0.421$.
+\item At $\ell\le0.1R$ the curvature is dominated by noise of $\pm0.15$ to $\pm0.3$ at $192\times480$, a statement backed by a Monte Carlo on a known curve (Figure~\ref{fig:mc}) and by the scatter between variants.
+\item HLLC's extra ray-to-ray jitter behind the grid-aligned shock is caused by the shear-wave (tangential velocity) term of the star state and can be removed near the shock, without altering the wake by more than $1$--$2\%$ at $96\times240$, by gating shear diffusion on a pressure-jump sensor.
+\end{enumerate}
+
+\subsection{What has not been established}
+\begin{enumerate}
+\item The cause of the $192\times480$ limit cycle. Eight mechanisms were excluded or shown to be irrelevant, but the cycle is present in the in-house scheme and absent in OpenFOAM's, so the cause lies in a difference between the two that has not been isolated (limiter, flux, reconstruction variables, start-up).
+\item Grid convergence order. Only two converged points exist for the in-house solver, so no order is claimed; for OpenFOAM the stand-off differences ($0.0009$, $0.0006$) are too few.
+\item The curvature value that the proposal ultimately needs, that is, with a controlled error bar \emph{smaller} than the difference between candidate theories at a smoothing length below $0.1R$. This is not reachable with the present localisers on these grids; Section~\ref{sec:noise} gives the scaling $\sigma_\kappa\propto\sigma_x\ell^{-5/2}$ (eq.~\eqref{eq:sigmak}), which says what resolution and what localisation accuracy would be required: to reach $\sigma_\kappa=0.02$ at $\ell=0.1R$ with white noise of $0.05h$ would need roughly a four-fold finer grid in $h$ ($7.5^{2/3}\approx3.8$) if the exponent $3/2$ holds.
+\item Whether diffusing the shear wave is beneficial to the curvature at small $\ell$: reducing the jitter did not improve $\kz(0.1R)$ in the one grid where it was tested thoroughly.
+\item The behaviour with the wake when the sensor-gated scheme is run to convergence at $192\times480$, and the wake damage at that resolution, where the runs are unsteady.
+\item Matching the limiter in OpenFOAM, full-plane OpenFOAM runs, other Mach numbers, other bodies and the eight grid offsets that the proposal specifies (one was run).
+\end{enumerate}
+
+\subsection{Threats to validity}
+The half-plane symmetry suppresses asymmetric modes; we tested the full plane at $96\times240$ and $192\times480$ for HLLC and at $192\times480$ for HLLE and found the front shock unaffected, but the full plane was not tested at $48\times120$. The comparison with OpenFOAM is not limiter matched, and both codes are only partly converged in the wake. The localiser relies on a sampled bilinear interpolation whose accuracy has not been separately validated against an analytic shock profile; the Julia re-measurement used a different localiser but the same fields. Reported scatter values are from the fit of a single snapshot, so they do not capture temporal variation of unsteady runs. Finally, all statements about jitter metrics rest on 9--61 rays per window; differences of $0.01$--$0.03h$ are noise.
+
+\subsection{Implications for the research programme}
+First, curvature should be quoted with its smoothing length. A single number without $\ell$ is not interpretable: at $192\times480$ the same field yields $0.18$, $0.33$ and $0.43$ at three scales. Second, a physical smoothing length (here in units of $R$) is the right way to compare grids; a cell-unit length shrinks with $h$ and moves into the noisy regime. Third, the local flux choice matters less than the grid alignment of the shock at the stagnation line: a method intended for curvature measurement should perhaps align or sub-sample the shock, for instance by shock fitting or adaptive refinement at the apex, because both the limit cycle and the jitter occur where a one-cell shock coincides with grid lines. Fourth, the finite-volume solution should be accompanied by the reliability flags we used, since $73$ of $80$ runs here would otherwise appear in a summary as data.
+
+\section{Conclusions}
+A minimal pipeline for the differential-geometric analysis of a captured bow shock was assembled and exercised on the $M=6$ cylinder. The solution is accurate where it can be checked exactly (stagnation pressure to $0.4\%$), agrees with an independent code to $0.2\%$ in stand-off, and gives a stagnation curvature of $0.43\pm0.01$ for smoothing lengths of $0.3R$ and above, $2\%$ above Billig's $0.421$ in the same direction as the stand-off. The same solutions show that the curvature at smoothing lengths of $0.1R$ and below is controlled by half-cell noise in the shock position, which neither a different localiser nor an outlier-resistant spline can remove; the proposal's ambition of resolving curvature at fine scales will therefore need a more precise shock localisation, either by a better numerical method at the apex, a finer grid with white noise, or shock fitting. A limit cycle on the finest grid, which resists every tested remedy and is absent in the independent code, remains unexplained. The HLLC jitter was traced to a single term of the flux function and mitigated at no cost to the wake at the intermediate grid. The next steps are the Mach sweep $4$--$20$, the grid-offset ensemble, a limiter-matched OpenFOAM run, and the oblique-shock cases listed in the proposal.
+
+\begin{thebibliography}{99}\small
+\bibitem{billig} F.~S. Billig, ``Shock-wave shapes around spherical- and cylindrical-nosed bodies,'' \emph{J.\ Spacecraft Rockets} \textbf{4}(6), 822--823 (1967), doi:10.2514/3.28969.
+\bibitem{vanleer} B.~van Leer, ``Towards the ultimate conservative difference scheme. V. A second-order sequel to Godunov's method,'' \emph{J.\ Comput.\ Phys.} \textbf{32}, 101--136 (1979), doi:10.1016/0021-9991(79)90145-1.
+\bibitem{vanalbada} G.~D. van Albada, B.~van Leer and W.~W. Roberts, ``A comparative study of computational methods in cosmic gas dynamics,'' \emph{Astron.\ Astrophys.} \textbf{108}, 76--84 (1982).
+\bibitem{einfeldt} B.~Einfeldt, ``On Godunov-type methods for gas dynamics,'' \emph{SIAM J.\ Numer.\ Anal.} \textbf{25}, 294--318 (1988).
+\bibitem{hllc} E.~F. Toro, M.~Spruce and W.~Speares, ``Restoration of the contact surface in the HLL-Riemann solver,'' \emph{Shock Waves} \textbf{4}, 25--34 (1994), doi:10.1007/BF01414629.
+\bibitem{ssp} S.~Gottlieb and C.-W. Shu, ``Total variation diminishing Runge--Kutta schemes,'' \emph{Math.\ Comp.} \textbf{67}, 73--85 (1998), doi:10.1090/S0025-5718-98-00913-2.
+\bibitem{reinsch} C.~H. Reinsch, ``Smoothing by spline functions,'' \emph{Numer.\ Math.} \textbf{10}, 177--183 (1967), doi:10.1007/BF02162161.
+\bibitem{quirk} J.~J. Quirk, ``A contribution to the great Riemann solver debate,'' \emph{Int.\ J.\ Numer.\ Methods Fluids} \textbf{18}, 555--574 (1994), doi:10.1002/fld.1650180603.
+\bibitem{pandolfi} M.~Pandolfi and D.~D'Ambrosio, ``Numerical instabilities in upwind methods: analysis and cures for the ``carbuncle'' phenomenon,'' \emph{J.\ Comput.\ Phys.} \textbf{166}, 271--301 (2001), doi:10.1006/jcph.2000.6652.
+\bibitem{kt} A.~Kurganov and E.~Tadmor, ``New high-resolution central schemes for nonlinear conservation laws and convection--diffusion equations,'' \emph{J.\ Comput.\ Phys.} \textbf{160}, 241--282 (2000), doi:10.1006/jcph.2000.6459.
+\bibitem{greenshields} C.~J. Greenshields, H.~G. Weller, L.~Gasparini and J.~M. Reese, ``Implementation of semi-discrete, non-staggered central schemes in a colocated, polyhedral, finite volume framework, for high-speed viscous flows,'' \emph{Int.\ J.\ Numer.\ Methods Fluids} \textbf{63}, 1--21 (2010), doi:10.1002/fld.2069.
+\bibitem{toro} E.~F. Toro, \emph{Riemann Solvers and Numerical Methods for Fluid Dynamics}, 3rd ed., Springer (2009).
+\end{thebibliography}

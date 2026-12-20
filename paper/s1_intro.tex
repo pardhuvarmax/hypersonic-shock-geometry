@@ -1,0 +1,83 @@
+\section{Introduction}
+A strong shock captured on a computational grid is a thin but finite layer in which the conserved fields change over a few cells. In a hypersonic flow this layer is the dominant geometric feature: its stand-off from the body, its shape, and above all its curvature set the entropy and vorticity of the gas that reaches the surface, and therefore the heating and the stability of the shock layer. The research proposal that motivates this work frames the shock as a smooth curve embedded in the plane and asks a differential-geometric question about it: given a higher-order finite-volume solution, how accurately can we extract the curve, its tangent and normal fields, and its curvature $\kappa(s)$ as a function of arc length $s$, and does that curvature agree with what classical shock theory predicts?
+
+The proposal lists a hierarchy of validation cases. This report concerns the sixth of them, T6: the flow of a perfect gas at Mach $4$ to $20$ over a circular cylinder, for which the detached bow shock has a well-known empirical description due to Billig~\cite{billig}. We restrict ourselves to one Mach number, $M_\infty=6$, and to the first, deliberately minimal, pass through the pipeline. The goal is not a polished production result but an honest answer to three questions.
+
+\begin{enumerate}
+\item Can a locally written second-order solver reproduce the stand-off distance and stagnation-point state to within the accuracy of the reference theory?
+\item Can the stagnation shock curvature $\kz$ be measured on that solution with an uncertainty small enough to discriminate between candidate theories, and how does the answer depend on the smoothing used to differentiate a discrete curve twice?
+\item Which of the answers survive a change of code, limiter, flux function, grid and reconstruction variables?
+\end{enumerate}
+
+The answer to the first question is yes, and the check is tight (Section~\ref{sec:valid}). The answer to the second is more qualified and is the main finding of the report: curvature is a second derivative of a quantity that is itself located only to a fraction of a cell, so there is a smoothing length below which the estimate is noise. We quantify that scale. The answer to the third is mixed: the quantities that are well resolved agree between two independent codes, while the finest-grid solution of our own code never reaches a steady state. Because that failure influences how much any single number can be trusted, a large part of the report is devoted to understanding it.
+
+\subsection*{Contributions}
+\begin{itemize}
+\item A C/OpenMP Euler solver on a polar O-grid with four limiters, three Riemann solvers, characteristic reconstruction and per-face-direction flux controls, used as a laboratory for the experiments below (Section~\ref{sec:method}).
+\item A shock-localisation and curvature pipeline based on an error-function fit along the pressure-gradient normal and a physically scaled smoothing spline, with a cross-validated scale and explicit reliability flags (Section~\ref{sec:measure}).
+\item Validation against Billig's correlation, the normal-shock jump, and the Rayleigh pitot relation, including an independently written Julia implementation of the shock measurement (Section~\ref{sec:valid}).
+\item A grid study, a systematic negative-result record of attempts to remove a limit cycle on the finest grid, and a cross-check with OpenFOAM~14 (Sections~\ref{sec:conv}, \ref{sec:cycle}, \ref{sec:of}).
+\item A diagnosis of HLLC ray-to-ray jitter down to one term of the flux function, a mitigation gated by a shock sensor, an assessment of its cost in the wake, and a Monte Carlo estimate of the curvature noise floor (Sections~\ref{sec:hllc}, \ref{sec:noise}).
+\end{itemize}
+
+\subsection*{Reading guide}
+Quantities are non-dimensionalised with the cylinder radius $R$, free-stream density $\rho_\infty=1$ and pressure $p_\infty=1$; the free-stream sound speed is then $a_\infty=\sqrt{\gamma}$. Every table reports a final residual or a status flag, because many runs in this study are not converged and their numbers must not be read as clean measurements. Section~\ref{sec:disc} collects what has and has not been established; general background on the Riemann solvers is in Toro~\cite{toro}.
+
+\section{Theory}\label{sec:theory}
+\subsection{Governing equations}
+The flow is governed by the two-dimensional Euler equations for a calorically perfect gas,
+\begin{equation}
+\partial_t\bm U+\partial_x\bm F(\bm U)+\partial_y\bm G(\bm U)=0,\qquad \bm U=\begin{pmatrix}\rho\\\rho u\\\rho v\\E\end{pmatrix},
+\label{eq:euler}
+\end{equation}
+with $\bm F=(\rho u,\rho u^2+p,\rho uv,(E+p)u)^{\!\top}$, $\bm G$ analogous, and $E=p/(\gamma-1)+\tfrac12\rho(u^2+v^2)$. The specific-heat ratio is $\gamma=1.4$. Viscosity and heat conduction are absent, so the only dissipation is the numerical one; this is both the point of a shock-capturing study and its main caveat, since a captured shock has a thickness set by the scheme rather than by physics.
+
+\subsection{Shock geometry}
+Let the shock be the curve $\Gamma$ parameterised by arc length, $\bm x(s)=(x(s),y(s))$. Its unit tangent is $\bm t=\bm x'$, its unit normal $\bm n=(-y',x')$, and its signed curvature $\kappa=\bm x''\cdot\bm n$ with $\bm x'' = \kappa\bm n$ (Frenet--Serret in the plane). When the shock is a graph $x=X(y)$, as for the bow shock of a body on the symmetry axis,
+\begin{equation}
+\kappa(y)=\frac{X''(y)}{\bigl(1+X'(y)^2\bigr)^{3/2}},\qquad \kz=\kappa(0)=X''(0),
+\label{eq:curv}
+\end{equation}
+because $X'(0)=0$ by symmetry. The radius of curvature at the axis is $R_c=1/\kz$. All curvatures in this report are normalised by $1/R$ and quoted at the stagnation point unless stated otherwise.
+
+The Rankine--Hugoniot relations connect the state behind a shock to the free stream and to the local shock normal. For a normal shock at free-stream Mach number $M$,
+\begin{equation}
+\frac{\rho_2}{\rho_1}=\frac{(\gamma+1)M^2}{(\gamma-1)M^2+2},\qquad
+\frac{p_2}{p_1}=1+\frac{2\gamma}{\gamma+1}(M^2-1),
+\label{eq:rh}
+\end{equation}
+giving $\rho_2/\rho_1=5.268$ and $p_2/p_1=41.83$ at $M=6$. For an oblique shock at wave angle $\beta$ the same relations apply to $M\sin\beta$, and the flow deflection $\theta$ obeys
+\begin{equation}
+\tan\theta=\frac{2\cot\beta\,(M^2\sin^2\beta-1)}{M^2(\gamma+\cos2\beta)+2}.
+\label{eq:tbm}
+\end{equation}
+Along a curved bow shock the local wave angle varies from $90^\circ$ at the axis to the Mach angle $\mu=\arcsin(1/M)=9.6^\circ$ far away, so the post-shock state varies smoothly with $s$. That variation is what ties curvature to the downstream flow: the gradient of post-shock quantities along the shock is controlled by $\mathrm d\beta/\mathrm ds=\kappa$ plus the body-induced deflection. The proposal exploits this link; here we only measure $\kappa$ and leave the downstream relations for later.
+
+\subsection{Billig's correlation and the stagnation state}
+Billig~\cite{billig} fitted experimental and numerical data for the stand-off distance $\Delta$ and shock radius of curvature $R_c$ at the axis of a cylinder,
+\begin{align}
+\frac{\Delta}{R}&=0.386\,e^{4.67/M^2},\label{eq:billigd}\\
+\frac{R_c}{R}&=1.386\,e^{1.8/(M-1)^{0.75}},\label{eq:billigr}
+\end{align}
+and described the whole shock by the hyperbola
+\begin{equation}
+x_s(y)=R+\Delta-R_c\cot^2\!\beta_\infty\left(\sqrt{1+\Bigl(\tfrac{y\tan\beta_\infty}{R_c}\Bigr)^{2}}-1\right),
+\label{eq:billighyp}
+\end{equation}
+measured from the body centre toward the free stream, with $\beta_\infty=\arcsin(1/M)$. At $M=6$ this gives $\Delta/R=0.4395$ and $R_c/R=2.374$, i.e.\ $\kz R=0.4212$. Equation~\eqref{eq:billighyp} is a correlation with its own error, which matters later: our stand-off is consistently $1.7$--$2.2\%$ larger than eq.~\eqref{eq:billigd} and so is that of the independent OpenFOAM solution, which suggests the offset belongs to the correlation.
+
+On the stagnation streamline the flow decelerates isentropically behind the normal shock to rest at the wall, so the wall pressure is the Rayleigh pitot pressure,
+\begin{equation}
+\frac{p_{0}'}{p_1}=\left[\frac{(\gamma+1)^2M^2}{4\gamma M^2-2(\gamma-1)}\right]^{\frac{\gamma}{\gamma-1}}\frac{1-\gamma+2\gamma M^2}{\gamma+1},
+\label{eq:pitot}
+\end{equation}
+which equals $46.815$ at $M=6$. This is an exact property of the inviscid solution and a stringent test of the solver that does not depend on the shock having been located.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{j1_billig.pdf}
+\caption{Billig's stand-off distance (a) and axis curvature (b) against Mach number; the filled circle marks the present case. Produced with the Julia package \code{CairoMakie}.}\label{fig:billig}
+\end{figure}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{j2_normal_shock.pdf}
+\caption{Normal-shock density (a) and pressure (b) ratios; the density ratio tends to $(\gamma+1)/(\gamma-1)=6$.}\label{fig:ns}
+\end{figure}

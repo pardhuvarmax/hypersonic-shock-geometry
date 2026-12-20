@@ -1,0 +1,33 @@
+\section{Independent cross-check with OpenFOAM 14}\label{sec:of}
+\subsection{Set-up and forced deviations}
+The OpenFOAM~14 solver \code{foamRun -solver shockFluid}, which uses the central-upwind (Kurganov--Tadmor~\cite{kt}) flux with a minmod limiter on $(\rho,\bm U,T)$~\cite{greenshields}, was run on the identical half-annulus mesh (two $90^\circ$ blocks with arc edges and the same radial grading), with symmetry planes at $\theta=0,\pi$, a slip wall, the free stream on the outer arc for $\theta<90^\circ$ and zero gradient for $\theta>90^\circ$. The unit system uses $\rho_\infty=1.4$ with $p=T=1$; fields are converted to ours by $\rho\to\rho/1.4$, $\bm u\to\sqrt{1.4}\,\bm u$. Three deviations from the in-house code were forced by the behaviour of the solver and are not conveniences:
+\begin{itemize}
+\item \emph{Minmod only.} With van Leer or van Albada reconstruction \code{shockFluid} fails (negative temperature) at $t\approx0.4$ at every Courant number tried; a near-vacuum forms at the rear wall ($p\sim10^{-31}$). The comparison is thus not limiter matched.
+\item \emph{Start-up.} An impulsive start works at $48\times120$ with an upwind start-up to $t=0.25$, but at $96\times240$ the rear-wall vacuum kills it even at Courant $0.03$. The finer grids are therefore initialised by \code{mapFields} from OpenFOAM's \emph{own} coarser solution ($48\to96\to192$); no data from the in-house solver enter.
+\item \emph{Reconstruction variables and cell centres.} OpenFOAM reconstructs $(\rho,\bm U,T)$ and uses volume centroids; ours uses primitives $(\rho,u,v,p)$ and vertex averages.
+\end{itemize}
+Each case runs to $t=20$, about fifteen flow-through times.
+
+\subsection{Comparison}
+Table~\ref{tab:of} compares the two codes with the same measurement pipeline. The stand-offs agree to $\le0.0008R$ on every grid. The curvature at $\ell=0.4R$ agrees to $\le0.006$ ($0.450/0.429/0.432$ against $0.444/0.435/0.429$), and the cross-validated values agree to $0.026$, $0.004$ and $0.010$; both approach $0.43$ against Billig's $0.421$. At $\ell\le0.2R$ the codes differ by as much as $0.2$ ($0.569$ against $0.366$ at $\ell=0.1R$ on $48\times120$), as the noise floor predicts. The rms difference in the shock position over $0<y<1.5$ is $0.0037R$, $0.0014R$ and $0.0006R$ on the three grids, decreasing roughly as $h^{1.2}$ between the two finer grids, which is consistent with both codes converging to the same shock; with two intervals, we do not claim an order.
+
+\begin{table*}[t]\centering\small
+\caption{Cross-check, same pipeline. In-house values are HLLE + van Albada, converged except at $192\times480$.}\label{tab:of}
+\begin{tabular}{llrrrrr}
+Grid & Code & $\Delta/R$ & $\kz$ at $0.1/0.2/0.4R$ & CV ($\ell$) & scatter & shape rms\\[2pt]
+$48\times120$ & OpenFOAM & 0.4489 & 0.569 / 0.514 / 0.450 & 0.480 (0.27) & 0.042$h$ & 0.0100\\
+ & in-house & 0.4481 & 0.366 / 0.455 / 0.444 & 0.454 (0.27) & 0.066$h$ & 0.0124\\
+$96\times240$ & OpenFOAM & 0.4480 & 0.527 / 0.429 / 0.429 & 0.430 (0.43) & 0.072$h$ & 0.0061\\
+ & in-house & 0.4474 & 0.470 / 0.477 / 0.435 & 0.434 (0.43) & 0.103$h$ & 0.0059\\
+$192\times480$ & OpenFOAM & 0.4474 & 0.365 / 0.410 / 0.432 & 0.433 (0.43) & 0.147$h$ & 0.0052\\
+ & in-house & 0.4468 & [0.604 / 0.430 / 0.429] & [0.423 (0.27)] & 0.115$h$ & 0.0048\\
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{05_openfoam_vs_mine.pdf}
+\caption{Curvature profile $\kappa(y)$ at $\ell=0.4R$ for the in-house solver (solid) and OpenFOAM (dashed) on the three grids; the dotted line is Billig's axis value. The curves become indistinguishable as the grid is refined.}\label{fig:ofcmp}
+\end{figure*}
+
+\subsection{Convergence of the OpenFOAM solution}
+OpenFOAM's front shock is steady (identical stand-off and curvature at $t=10$--$20$ on $48\times120$), but its global density field still drifts, with a relative $L_2$ change per unit time of $2\times10^{-4}$, $1.4\times10^{-3}$ and $4.5\times10^{-4}$ at the three grids, most likely in the wake; it is therefore not fully converged either. Its $192\times480$ solution does not show the limit cycle that stops the in-house HLLE solver at that grid, although it started from the $96\times240$ solution and uses a different, more dissipative scheme. That the cycle is absent in a different code supports reading it as a property of the in-house scheme at this resolution rather than of the flow, but it does not locate the mechanism.

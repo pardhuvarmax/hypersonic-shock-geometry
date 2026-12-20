@@ -1,0 +1,103 @@
+\section{HLLC: jitter, its source and a mitigation}\label{sec:hllc}
+\subsection{HLLC does not converge, and what moves}
+With van Albada limiting and characteristic reconstruction, HLLC never converges at any grid (Table~\ref{tab:hllc}): residuals stay at $0.1$--$0.3$, whereas HLLE converges at $48\times120$ and $96\times240$. Characteristic reconstruction \emph{does} freeze the front shock at $96\times240$ and $192\times480$ (probe-ray standard deviation $\approx0$) and cuts the fitted point scatter ($0.094h$ against $0.22h$ at $48\times120$; $0.146h$ against $0.197h$ at $96\times240$). But the unsteadiness moves: to the $45^\circ$ flank at $96\times240$, to the rear of the cylinder at $192\times480$. At $192\times480$ the front shock is steady while the global residual is not, so front-shock quantities are usable there, and the curvature at $\ell=0.4R$ ($0.425$) agrees with HLLE. The curvature at small $\ell$ is however poor ($0.181$ and $0.333$ at $\ell=0.1R$ and $0.2R$ against $0.43$--$0.48$ for HLLE), which motivated the next sections.
+
+\begin{table}[t]\centering\small
+\caption{HLLC + characteristic reconstruction + van Albada. Brackets: unconverged.}\label{tab:hllc}
+\begin{tabular}{lrl}
+Grid & residual & $\kz$ at $\ell=0.1/0.2/0.4R$\\[2pt]
+$48\times120$ (primitive) & 0.11 & [0.537/0.557/0.417]\\
+$48\times120$ (char.) & 0.14 & [0.583/0.584/0.434]\\
+$96\times240$ (primitive) & 0.19 & [0.485/0.350/0.397]\\
+$96\times240$ (char.) & 0.12 & [0.615/0.505/0.439]\\
+$192\times480$ (char.) & 0.23 & [0.181/0.333/0.425]\\
+\end{tabular}
+\end{table}
+
+\subsection{Diagnosing the low curvature}
+The $192\times480$ HLLC value $\kz=0.181$ at $\ell=0.1R$ cannot be a difference in shock shape: the stand-off ($0.4476$) and the shape error against Billig are normal, and the near-axis points differ from the HLLE run by only $0.0004$--$0.0007R$ ($0.1$--$0.2$ cells) on average. One point, at $y=0.083$, is displaced by $0.0019R$ ($\approx0.5$ cell) from its neighbours, while the residual of the near-axis points about a quartic is otherwise $0.00044R$ rms. A smoothing length of $0.1R$ spans only about eight points, so this single point controls $\kz(0.1R)$: dropping it gives $0.434$ (from $0.181$). The midpoint localiser gives $0.452$ for the same solution, and plain parabola fits over $|y|<0.3,0.5,0.7$ give $0.474$, $0.437$, $0.433$. Values at $\ell=0.4R$ are never affected.
+
+We then asked whether the erf fit misplaces that ray. It does not:
+\begin{enumerate}
+\item All three localisers agree: on rays $2$--$4$ the offsets along the normal are erf $-0.77/-0.19/-0.56h$, midpoint $-0.66/-0.27/-0.52h$, mass-conserving $-0.74/-0.23/-0.53h$. Rays $3$ and $11$ sit about $0.5h$ outside their neighbours in every estimator, of which the smooth trend accounts for $0.2h$.
+\item The pressure-gradient normal, tilted by up to $7^\circ$, is not the cause: forcing the normal to be radial changes $\kz$ by $\le0.003$.
+\item The feature is steady: the density residual at the front-shock cells is exactly zero for this run.
+\item The raw cells differ. On ray $2$ the density passes through one transition cell ($\ldots5.37\,|\,4.27\;1.05\,|\,1.00$); on ray $3$ the shock is smeared over two cells ($\ldots5.05\,|\,4.98\;2.34\,|\,1.00$) and the post-shock plateau is $5.1$ instead of $5.4$.
+\end{enumerate}
+The post-shock plateau density therefore jitters from ray to ray, and the shock position error is anticorrelated with the plateau error: $r=-0.88$, $-0.88$ and $-0.95$ at $192\times480$, $96\times240$ and $48\times120$ (weaker, $-0.19$ to $-0.52$ and $+0.34$, for HLLE). The root-mean-square plateau jitter near the axis is $1.0$--$1.35\%$ for HLLC at all grids against $0.33$--$0.61\%$ for HLLE.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.78\textwidth]{02_shock_zoom_192.pdf}
+\caption{Post-shock density near the axis at $192\times480$ for HLLC, HLLC with shear-wave diffusion everywhere, the shock-sensor-gated variant (threshold $20$) and the unconverged HLLE run. The horizontal streaks, one per ray, are the plateau jitter; they are strongest for HLLC.}\label{fig:zoom}
+\end{figure*}
+
+\subsection{Tracing the jitter to a flux term}\label{sec:trace}
+HLLC and HLLE differ in several respects, so we separated them by building a family of fluxes that interpolate. The code accepts, independently for the two face directions, a flux kind, a consistent blend, a shear-diffused star state, and a component-wise swap of single flux components to HLLE; the jitter metric is the root-mean-square ray-to-ray deviation, about a smooth cubic in $y^2$, of the plateau density (percent) and of the mass-conserving radial shock position (in units of $h$).
+
+\paragraph{Component swaps.} Replacing the normal-momentum flux by HLLE's changes nothing (plateau $2.65$--$2.75\%$ against $2.74\%$). Swapping the mass or energy flux alone, or the tangential momentum on radial faces, is not a valid test: it blows up (NaN in $200$ iterations) because mixed fluxes are mutually inconsistent. We include it because it is a result: the HLLC components cannot be separately substituted.
+
+\paragraph{The shear wave.} Table~\ref{tab:trace} gives the near-axis ($|y|<0.9$) jitter. Replacing the HLLC star-state tangential velocity by the HLL-averaged one on \emph{both} face directions brings the position jitter to the HLLE level: $0.084\to0.048h$ at $192\times480$ ($0.049h$ for HLLE) and $0.070\to0.032h$ at $96\times240$ ($0.028h$). On either direction alone it does nothing ($0.077$--$0.078h$). A mere $25\%$ admixture of HLLE on both directions already gives $0.030h$, while the same admixture on radial faces alone does nothing ($0.078h$). In the wider window $|y|<1.5$ the radial faces alone halve the plateau jitter ($2.74\to1.44\%$ at $96\times240$), because the shock on the flanks is oblique and its normal is not radial.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{08_jitter_summary.pdf}
+\caption{Near-axis ($|y|<0.9$) shock-position jitter in units of the cell height $h$ for the flux variants, at $96\times240$ (a) and $192\times480$ (b).}\label{fig:jitsum}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Near-axis ($|y|<0.9$) jitter: plateau\,/\,position, HLLC variants, van Albada, characteristic reconstruction.}\label{tab:trace}
+\begin{tabular}{lcc}
+Variant & $96\times240$ & $192\times480$\\[2pt]
+HLLC & 1.09\% / 0.070$h$ & 1.35\% / 0.084$h$\\
+HLLE & 0.32\% / 0.028$h$ & 0.61\% / 0.049$h$\\
+shear-diffused, radial only & 1.16\% / 0.078$h$ & 1.21\% / 0.077$h$\\
+shear-diffused, both & 0.90\% / 0.032$h$ & 0.96\% / 0.048$h$\\
+25\% HLLE blend, radial & 1.13\% / 0.078$h$ & ---\\
+25\% HLLE blend, both & 0.43\% / 0.030$h$ & ---\\
+\end{tabular}
+\end{table}
+
+\paragraph{Physical reading.} A grid-aligned one-cell shock gives HLLC a tangential-velocity jump that the exact shear logic transports with zero numerical dissipation. Noise in the tangential velocity of adjacent rays is therefore not damped and appears in the post-shock state; any shear diffusion, even $25\%$, damps it. This is the established odd--even and carbuncle mechanism of Quirk~\cite{quirk} and Pandolfi and D'Ambrosio~\cite{pandolfi}, here localised to a single term of the flux and shown to be the only HLLC-versus-HLLE difference that matters for this metric. We have not shown that it is the \emph{only} mechanism: the position jitter does not drop below that of HLLE.
+
+\paragraph{Effect on the measurement.} The fitted scatter falls from $0.160$ to $0.117h$ at $192\times480$ and $0.135$ to $0.094h$ at $96\times240$; $\kz(\ell=0.4R)$ is unchanged ($0.425$--$0.450$). $\kz(0.1R)$ moves unpredictably ($192\times480$: HLLC $0.181$, radial-only $0.604$, both $0.628$; $96\times240$: $0.615$, $0.178$, $0.461$, HLLE $0.462$), which is just what the noise floor of Section~\ref{sec:noise} predicts and means that $\kz(0.1R)$ cannot be used to judge the fix.
+
+\paragraph{The coarse grid.} On the $48\times120$ grid only $9$ rays lie near the axis. The ordering of the near-axis position jitter is the same as on the finer grids (HLLC $0.067h$, radial-only $0.066$, both $0.026$, $25\%$ blend $0.034$, HLLE $0.012$), but the plateau jitter does not fall ($1.05\%$ against $0.98\%$) and in the wider window the shear-diffused runs are worse ($2.39\%$ against $1.69\%$ for HLLC). With $9$--$15$ rays and differences of $0.01$--$0.03h$ this is at best consistent with the finer grids, not a confirmation.
+
+\subsection{Gating the diffusion with a shock sensor}
+Diffusing the shear wave everywhere also damps the physical wake shear layer, so we gated it. A face receives the shear-diffused star states only if the larger of the maximum relative pressure differences to the four neighbours of its two adjacent cells exceeds a threshold $t$. The free stream and smooth flow have values near zero, the bow shock values of order $30$, and the wake's recompression features values up to about $10$.
+
+\paragraph{Wake damage.} The wake of the $96\times240$ HLLC run is steady: two control runs stopped at $29\,000$ and $31\,000$ iterations differ from the $30\,000$-iteration run by $0.12\%$ rms. Differences larger than that are real. Table~\ref{tab:sensor} shows that diffusing the shear wave everywhere changes the wake density by $24\%$ rms, as much as HLLE does ($26\%$); diffusing only on radial faces changes it by $1.4\%$; and sensor gating at $t=0.5$ and $2$ reduces it only to $21\%$ and $19\%$, because the sensor fires in the wake's own steep gradients. Thresholds $t=10$ and $20$ keep the front-shock gain (position jitter $0.090$ and $0.086h$ against $0.133h$ for HLLC and $0.092h$ for the ungated shear diffusion) and leave the wake within $2.2\%$ and $1.0\%$ of HLLC (Figure~\ref{fig:wake}).
+
+\begin{table}[t]\centering\small
+\caption{$96\times240$, $30\,000$ iterations, $|y|<1.5$ (30 rays). Wake difference is the rms relative density difference to HLLC for $x>0$, $r<3$.}\label{tab:sensor}
+\begin{tabular}{lrrr}
+Variant & position & plateau & wake\\[2pt]
+HLLC & 0.133$h$ & 2.74\% & ---\\
+HLLE & 0.060$h$ & 0.96\% & 26.5\%\\
+shear, everywhere & 0.092$h$ & 1.10\% & 24.4\%\\
+shear, radial faces only & --- & --- & 1.4\%\\
+sensor $t=0.5$ & 0.092$h$ & 1.13\% & 21.2\%\\
+sensor $t=2$ & 0.091$h$ & 1.14\% & 19.0\%\\
+sensor $t=10$ & 0.090$h$ & 1.14\% & 2.2\%\\
+sensor $t=20$ & 0.086$h$ & 1.10\% & 1.0\%\\
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.9\textwidth]{04_wake_difference_96.pdf}
+\caption{Magnitude of the relative density difference to HLLC at $96\times240$ for shear-wave diffusion everywhere and for sensor-gated diffusion with $t=2$ and $t=20$. Everywhere-on diffusion rebuilds the wake shear layers; at $t=20$ only the front shock changes.}\label{fig:wake}
+\end{figure*}
+
+\paragraph{Long runs at $192\times480$.} All four variants were run for $10^5$ iterations (Table~\ref{tab:long}). Near the axis the sensor-gated runs reproduce the gain of full shear diffusion: $0.049h$ ($t=0.5$) and $0.053h$ ($t=20$) against $0.046h$ for the ungated shear diffusion and $0.084h$ for HLLC. The HLLC near-axis jitter at $10^5$ iterations is the same as at $4\times10^4$ to three digits (the front shock is frozen, so the jitter is a fixed pattern, not a transient). In the wider $|y|<1.5$ window there is \emph{no} gain at $192\times480$ (about $0.10h$ for all variants; $0.12h$ for $t=20$). None of these runs is converged: mean residuals over iterations $80$--$100\times10^3$ are $0.10$, $0.24$, $0.31$ and $1.09$, and the wake differences from HLLC ($39\%$, $27\%$, $9.2\%$) are comparisons between unsteady states, so the $96\times240$ numbers are the cleaner evidence. The $t=20$ run has the largest residual, so gating at that threshold may excite wake unsteadiness; this was not investigated.
+
+\begin{table*}[t]\centering\small
+\caption{$192\times480$, $10^5$ iterations. Position\,/\,plateau jitter near axis ($|y|<0.9$, 38 rays) and in $|y|<1.5$ (61 rays). Curvature $\kz$ at $\ell=0.1/0.2/0.4R$ and cross-validated.}\label{tab:long}
+\begin{tabular}{lcccrcl}
+Variant & near axis & $|y|<1.5$ & wake vs HLLC & mean resid. & $\kz$ at $0.1/0.2/0.4R$ & CV\\[2pt]
+HLLC & 0.084$h$ / 1.35\% & 0.102$h$ / 1.94\% & --- & 0.10 & 0.181 / 0.333 / 0.425 & 0.390\\
+shear everywhere & 0.046$h$ / 0.97\% & 0.101$h$ / 1.45\% & 39\% & 0.24 & 0.629 / 0.454 / 0.427 & 0.488\\
+sensor $t=0.5$ & 0.049$h$ / 0.99\% & 0.103$h$ / 1.51\% & 27\% & 0.31 & 0.628 / 0.444 / 0.425 & 0.475\\
+sensor $t=20$ & 0.053$h$ / 1.10\% & 0.120$h$ / 1.73\% & 9.2\% & 1.09 & 0.623 / 0.439 / 0.426 & 0.509\\
+\end{tabular}
+\end{table*}
+
+\paragraph{The curvature does not improve.} Reducing the jitter does \emph{not} make $\kz(0.1R)$ accurate: it moves from $0.18$ (HLLC) to about $0.63$ in every shear-diffused variant, above the smooth-curve value of $0.433$, and the cross-validated value rises to $0.49$--$0.51$. The reduction of jitter is real, but the curvature at this scale is limited by the noise floor of the next section and not only by the HLLC term. At $\ell=0.4R$ all variants agree ($0.425$--$0.427$).

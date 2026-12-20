@@ -1,0 +1,43 @@
+\section{Convergence and the grid study}\label{sec:conv}
+\subsection{Where the residual sits}
+The first runs at $96\times240$ with van Leer limiting stalled at a residual of $0.1$--$0.6$. Before attempting any remedy we located the residual. Probing the shock radius on rays at about $20^\circ$, $45^\circ$ and $90^\circ$ over iterations $12\,000$--$20\,000$, and recording the cells that carry the largest $|\dd\rho/\dd t|$, showed that the peak sits inside the shock layer on the flanks ($\approx20^\circ$ for HLLE, $\approx50^\circ$ for HLLC), not at the wall, the axis or the outer boundary (Table~\ref{tab:probe}). Two behaviours are distinguished. HLLC with any limiter moves the shock by tenths of a cell with a period of $400$--$4000$ iterations, a genuine position unsteadiness. HLLE with van Leer sits at $0.38$ with a frozen shock (standard deviation $10^{-3}$ cells), so there the residual comes from the profile inside the shock and not from its motion; that pattern is what limiter switching would produce.
+
+\begin{table}[t]\centering\small
+\caption{Residual and shock motion at $96\times240$ after $20\,000$ iterations.}\label{tab:probe}
+\begin{tabular}{llrr}
+Flux & Limiter & residual & shock osc.\ (cells)\\[2pt]
+HLLE & van Leer & $3.8\times10^{-1}$ & $\approx0.001$\\
+HLLC & van Leer & $6.0\times10^{-1}$ & up to $0.1$\\
+HLLE & minmod & $3.5\times10^{-3}$ & $\approx0.001$\\
+HLLC & minmod & $2.3\times10^{-1}$ & $\approx0.1$, creep\\
+HLLE & van Albada & $7.0\times10^{-5}$ & $\approx0.001$\\
+HLLC & van Albada & $1.9\times10^{-1}$ & $0.1$, creep\\
+\end{tabular}
+\end{table}
+
+\subsection{Freezing the limiter}
+If limiter chatter caused the plateau, freezing each cell's limiter coefficient after iteration $N$ would make the scheme linear and let the residual fall. The test was negative in an informative way. Freezing at $12\,000$ iterations produced NaN within $35$--$1400$ iterations for HLLE and HLLC with van Leer and for HLLC with minmod, and made the HLLE-minmod residual grow from $9.6\times10^{-3}$ to $0.35$; freezing at $14\,000$ from a residual of $2\times10^{-3}$ gave $0.20$ by $20\,000$. The residual is continuous at the freeze point, so this is a real instability of the frozen linear scheme and not a bookkeeping error. The chatter hypothesis is therefore neither confirmed nor excluded by this test; the frozen scheme is simply not stable enough to check it. What \emph{is} supported is the circumstantial case: smoothness of the limiter matters enormously for HLLE (minmod is $100\times$ better than van Leer, van Albada another $50\times$ better than minmod), which is the signature of chatter near the clipping points.
+
+\subsection{Van Albada and the long converged run}
+With HLLE and van Albada the $96\times240$ run continues to fall, reaching $7\times10^{-5}$ at $20\,000$ iterations, $1.3\times10^{-6}$ at $30\,000$, $3.7\times10^{-8}$ at $40\,000$ and $8\times10^{-10}$ at $50\,000$, meeting the solver's criterion at iteration $50\,083$. The shock position is then frozen to $<10^{-3}$ cells over $40\,000$--$60\,000$. This is the first fully converged solution in the study and the baseline for everything that follows. HLLC with van Albada does \emph{not} converge: the shock continues to move by $0.1$ cell with a drift of $+0.34$ cells per $10^4$ iterations on the $45^\circ$ ray.
+
+\subsection{Grid study}
+Table~\ref{tab:grid} gives the grid study with HLLE and van Albada. The $48\times120$ and $96\times240$ runs converge ($40\,448$ and $50\,083$ iterations); the $192\times480$ run does not (Section~\ref{sec:cycle}). Stand-off decreases monotonically towards Billig's value but by $0.0007R$ over a factor four in $h$, i.e.\ it is already a grid-independent number at the $0.2\%$ level. The stagnation curvature at fixed $\ell=0.4R$ reads $0.444$, $0.435$, $[0.429]$, and the cross-validated value $0.454$, $0.434$, $[0.423]$: consistent with a slow approach to $0.42$--$0.43$. With two clean points and one bracketed point \emph{we claim no convergence order}; an earlier statement of an observed order $\approx1.6$ with a Richardson limit $0.423$ came from a radial-gradient localiser with cell-unit smoothing and is withdrawn.
+
+\begin{table*}[t]\centering\small
+\caption{Grid study, HLLE + van Albada, $M=6$. Billig: $\Delta/R=0.4395$, $\kz=0.4212$. Brackets mark unconverged values.}\label{tab:grid}
+\begin{tabular}{lrlrrrrr}
+Grid & iterations & status & $\Delta/R$ & $\kz$ ($\ell=0.1R$) & $\kz$ ($0.2R$) & $\kz$ ($0.4R$) & $\kz$ (CV, $\ell_{\rm CV}$)\\[2pt]
+$48\times120$ & 40\,448 & converged, $3\times10^{-10}$ & 0.4481 & 0.366 & 0.455 & 0.444 & 0.454 (0.27)\\
+$96\times240$ & 50\,083 & converged, $8\times10^{-10}$ & 0.4474 & 0.470 & 0.477 & 0.435 & 0.434 (0.43)\\
+$192\times480$ & 150\,000 & residual 0.43 & 0.4468 & [0.604] & [0.430] & [0.429] & [0.423] (0.27)\\
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.88\textwidth]{07_residual_histories.pdf}
+\caption{Density-residual histories. (a) HLLE with van Albada limiting converges on the two coarser grids and stalls on the finest. (b) HLLC and its variants stay at $10^{-2}$--$1$ at every grid.}\label{fig:res}
+\end{figure*}
+
+\subsection{Choice of limiter in the converged runs}
+For completeness the $48\times120$ run with van Leer reaches only a stall at $6\times10^{-5}$ with $\Delta/R=0.4483$ and $\kz=0.391/0.479/0.455$ at the three smoothing lengths; characteristic reconstruction with van Albada stalls at $6\times10^{-4}$ with $0.4488$ and $0.364/0.463/0.442$. The stand-off is the same to $0.0007R$ and the curvature at $\ell=0.4R$ to $0.013$, so within the converged or nearly converged family the limiter and the reconstruction variable do not change the stagnation geometry beyond the noise level, even though they change the residual by orders of magnitude.

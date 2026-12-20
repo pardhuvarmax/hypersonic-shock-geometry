@@ -1,0 +1,52 @@
+\section{The curvature noise floor}\label{sec:noise}
+\subsection{Monte Carlo on a known curve}
+The preceding sections suggest that $\kz$ at small $\ell$ is noise dominated. To quantify this we generated synthetic shock points on a smooth curve with known axis curvature $\kz=0.433$ (the smooth value that the stagnation curvature at $\ell=0.4R$ approaches), through a Billig-type hyperbola of radius of curvature $1/0.433$, placed at the same $y$ positions as a real run, perturbed them by independent Gaussian errors in the normal direction, and ran the same spline and cross-validation code ($1500$ draws). Position noise was set to the measured near-axis scatter. Table~\ref{tab:mc} gives the result.
+
+\begin{table}[t]\centering\small
+\caption{Monte Carlo curvature at the axis; true value $0.433$ at every scale. Mean $\pm$ standard deviation (5--95\% range).}\label{tab:mc}
+\begin{tabular}{lccc}
+Noise & $\ell=0.1R$ & $0.2R$ & $0.4R$\\[2pt]
+$0.12h$ (HLLC, $192^2$) & $0.47\pm0.30$ & $0.432\pm0.072$ & $0.433\pm0.013$\\
+ & [0.05, 1.01] & [0.32, 0.55] & [0.41, 0.45]\\
+$0.05h$ (HLLE level) & $0.43\pm0.15$ & $0.433\pm0.030$ & $0.433\pm0.005$\\
+ & [0.18, 0.68] & [0.38, 0.48] & [0.42, 0.44]\\
+\end{tabular}
+\end{table}
+
+With the noise level of the HLLC run the standard deviation at $\ell=0.1R$ is $0.30$, so that $P(\kz\le0.19)=20.5\%$, compared with $5.6\%$ at HLLE-level noise (Figure~\ref{fig:mc}). (These numbers come from a re-run of the simulation for this report and differ slightly from those in an earlier working note, which used different random draws; none of the conclusions depends on the difference.) The observed $0.181$ and $0.333$ of the $192\times480$ HLLC run are therefore about one and one-and-a-half standard deviations below the truth, and the measured $0.425$ at $0.4R$ is within one standard deviation of $0.433$. Three consequences follow.
+\begin{enumerate}
+\item The curvature at $\ell=0.1R$ has a noise floor of $\pm0.15$ to $\pm0.3$ at $192\times480$ for \emph{any} localiser, twice as large for HLLC as for HLLE.
+\item The curvature at $\ell=0.4R$ ($\pm0.01$) is the only smoothing length at which the front-shock curvature is resolved above this noise.
+\item Only the \emph{amplitude} of HLLC's jitter is a property of the solver; its sign on any individual ray, and hence the particular value $0.18$ and not, say, $0.7$, is chance.
+\end{enumerate}
+\subsection{Error scaling}
+The scaling of the noise with the smoothing length can be understood from the equivalent-kernel picture of a smoothing spline. A cubic smoothing spline with penalty $\lambda\int f''^2$ acts locally as a kernel smoother whose half-width $w$ is proportional to $\lambda^{1/4}$; with $\lambda=\ell^4/10$ the width is a fixed multiple of $\ell$. The curvature is the second derivative of the smoothed curve, which is a weighted sum of the data with weights that scale as $w^{-2}$ per unit length. If the position errors have standard deviation $\sigma_x$ and are independent, and the points are spaced by $\Delta s$ in arc length, then about $w/\Delta s$ points contribute and
+\begin{equation}
+\sigma_\kappa\;\sim\;C\,\sigma_x\,\frac{\Delta s^{1/2}}{\ell^{5/2}},
+\label{eq:sigmak}
+\end{equation}
+with a constant $C$ of order one fixed by the kernel shape. Between $\ell=0.4R$ and $0.1R$ eq.~\eqref{eq:sigmak} predicts a ratio of $4^{5/2}=32$; Table~\ref{tab:mc} gives $0.30/0.013=23$, and $0.15/0.005=30$ at the lower noise level, so the scaling holds to the accuracy to be expected of a heuristic with an $O(1)$ constant. Two points deserve emphasis. First, eq.~\eqref{eq:sigmak} is the variance only; a \emph{bias} from over-smoothing grows as $\ell^2$ times the fourth derivative of the shock shape and is not visible here because the shock is nearly parabolic near the axis. Second, grid refinement reduces both $\sigma_x$ (if the noise is proportional to $h$) and $\Delta s$, giving $\sigma_\kappa\propto h^{3/2}$ for white noise, which is a gentle improvement: halving $h$ buys only a factor $2.8$. For ray-to-ray structure of the kind HLLC produces, the noise is not white, the argument of independent points fails, and the floor need not fall at all, which is what Table~\ref{tab:long} shows between $96\times240$ and $192\times480$.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{09_montecarlo.pdf}
+\caption{Monte Carlo distribution of the stagnation curvature on a curve with $\kz=0.433$ (dotted) for position noise of $0.12h$ and $0.05h$, at the three smoothing lengths (1500 draws each). The distribution at $\ell=0.1R$ is broad enough to contain the $0.18$ observed in the HLLC run.}\label{fig:mc}
+\end{figure}
+
+\subsection{Robust fitting and its limits}
+A natural remedy for a single half-cell outlier is an outlier-resistant spline. We tried two. A Hampel pre-filter (local-quadratic predictor, rejection at $4$--$5\sigma$) removed noisy flank points ($y>2.4$) and missed the target point at $y=0.083$, because a one-cell outlier is only $4$--$5$ times the local noise ($0.0004R$ rms) and the quadratic extrapolation from neighbours at this spacing is itself noisy. The Tukey-bisquare IRLS spline of Section~\ref{sec:measure} with threshold $c=4$ does repair the target run ($0.181/0.333/0.425\to0.444/0.444/0.427$), but it downweights $17$--$36$ of about $107$ points and moves clean runs at $\ell\le0.2R$ ($48\times120$ HLLC at $\ell=0.2R$: $0.584\to0.403$; converged $48\times120$ HLLE: $0.455\to0.502$; $96\times240$ HLLE: $0.477\to0.430$). At $c=6$--$8$ the clean runs barely move ($\le0.03$) but the target run is only partly repaired ($0.21$--$0.29$), and at $c=10$ nothing changes. No single threshold both repairs the outlier and leaves normal noise alone, so the estimator is a diagnostic: a large difference between the standard and robust values flags a contaminated fit.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{03_plateau_jitter_192.pdf}
+\caption{Post-shock plateau density along the shock at $192\times480$ (a) and its deviation from a smooth cubic in $y^2$ (b), for HLLC, shear-diffused HLLC and the sensor-gated variant.}\label{fig:plateau}
+\end{figure}
+
+\subsection{Scale-space view}
+Figure~\ref{fig:kappascale} plots $\kz$ against $\ell$ for the $192\times480$ variants and OpenFOAM. The three in-house variants and OpenFOAM converge to $0.425$--$0.435$ by $\ell=0.3$--$0.4R$ (at $\ell=0.3R$: $0.405$, $0.429$, $0.423$ and $0.427$) and then stay flat to $\ell=0.6R$ ($0.431$--$0.435$), so over this range there is no visible bias from over-smoothing; their spread at $\ell\le0.1R$, from $0.18$ to $0.66$, is the noise floor. The stagnation curvature can therefore be quoted as $\kz=0.43\pm0.01$ for $\ell\ge0.3R$. Billig's $0.4212$ lies $2\%$ lower, in the same direction and of approximately the same size as the stand-off discrepancy. (A flat plateau up to $0.6R$ is a statement about this shock, whose curvature varies slowly near the axis; it would not hold for a more sharply curved shock.)
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{06_kappa0_scale_space_192.pdf}
+\caption{Stagnation curvature against smoothing length for the $192\times480$ variants and OpenFOAM ($192\times480$). The dotted line is Billig's value.}\label{fig:kappascale}
+\end{figure}
+
+\subsection{Localiser comparison}
+At $96\times240$ the three localisers give $\kz(\ell=0.1,0.2,0.4R)=0.475/0.503/0.440$ (radial gradient), $0.307/0.349/0.410$ (midpoint) and $0.470/0.477/0.435$ (erf). The midpoint estimator, which is unbiased in position, is low at small $\ell$ and the erf estimator high; the gap closes by $\ell=0.4R$. The erf fit is not better than the midpoint on point scatter ($0.103h$ against $0.089h$ at $96\times240$), but both cut the scatter of the radial gradient estimator by a factor $4$--$5$ on the fine grids ($0.1h$ against $0.4$--$0.5h$) and remove its pathological values ($0.00$ and $0.70$ at $192\times480$). The choice of erf for the standard pipeline rests on that and on its use of the full profile, not on a demonstrated accuracy advantage.

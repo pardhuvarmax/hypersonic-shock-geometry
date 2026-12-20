@@ -1,0 +1,40 @@
+\section{The limit cycle at $192\times480$}\label{sec:cycle}
+\subsection{What it looks like}
+At $192\times480$ the HLLE--van Albada run settles after about $20\,000$ iterations to a residual of $0.34$--$0.43$ that does not decay over $120\,000$ iterations, although the shock position, measured on probe rays, is frozen to $0.003$ cells. The residual peak is a single cell on the stagnation-line shock (cell $(i,j)=(5,161)$ with $|{\rm res}|\approx73$), where the one-cell-thick shock steps from radial row $160$ to $161$; $9\%$ of the sum of squares lies in the two rays nearest the axis. A probe on that cell shows a bounded oscillation of $\rho$ with peak-to-peak $0.46\to0.53$ (mean $\approx1.3$) and a dominant period of $400$--$600$ iterations: a local limit cycle, not a frozen profile.
+
+\subsection{Hypotheses and their fate}
+Table~\ref{tab:cycle} summarises the tests applied, each against the same baseline. The principle was to test every plausible mechanism for a cause rather than to tune until the number fell. A solution that is \emph{not} better, or that is better only because it has been made less accurate, is recorded as such.
+
+\paragraph{Sub-cell shock position.} Offsetting the grid so that the shock falls at a different place inside the cell (offsets $0$, $0.25$, $0.5$) changes the amplitude but not the existence of the cycle: residuals $0.36$, $0.23$ and $1.2$, shock-cell peak-to-peak $\approx0.06$ and $0.10$ for the two offsets. The hypothesis ``a sub-cell position cures it'' is rejected; $0.5$ is worse.
+
+\paragraph{CFL.} With $\mathrm{CFL}=0.2$ the onset occurs at twice the iteration count (the same pseudo-time), the mean and amplitude of the probe cell are unchanged ($1.30$, $0.52$--$0.53$ against $1.305$, $0.534$) and the period halves ($\sim240$ against $400$--$600$ iterations). The cycle therefore scales with the time step and is a property of the spatial discretisation, not of the time integration.
+
+\paragraph{Start-up.} Extending the first-order start-up from $1500$ to $8000$ iterations gives the same cycle (range $0.534$).
+
+\paragraph{Added dissipation.} A hybrid in which Rusanov replaces HLLE at shock-flagged cells (pressure-difference sensor threshold $3$) makes the residual worse ($0.74$--$0.93$), as does Rusanov everywhere on the coarser grid. Extra dissipation near the shock does not help; the cycle is not an under-dissipation instability of the usual odd--even type.
+
+\paragraph{Reconstruction variables.} Conserved-variable reconstruction gives NaN at iteration $\approx1505$ immediately after the switch to second order, even with a $6000$-iteration start-up. Characteristic reconstruction lowers the residual (to $\sim10^{-2}$ at $192\times480$) but it fluctuates and does not converge, while at $48\times120$ it stalls at $6\times10^{-4}$.
+
+\paragraph{Symmetry boundary.} Switching the cells adjacent to the symmetry planes to first order ($n=2,4,8$ faces) reduces the residual but moves the solution (stand-off $0.4482$, $0.4496$, $0.4507$ against $0.4468$) and degrades $\kz$; this is a diagnostic and not a fix. Removing the symmetry plane altogether (full plane, with a $10^{-3}$ perturbation) gives a residual history \emph{identical to the digit} ($0.34$, $0.36$, $0.37$ at $30$, $40$, $50\times10^3$ iterations), with or without the perturbation: the cycle is intrinsic.
+
+\begin{table*}[t]\centering\small
+\caption{Hypotheses for the $192\times480$ plateau (HLLE+van Albada unless noted, baseline residual $0.34/0.36/0.37$ at $30/40/50\times10^3$ iterations).}\label{tab:cycle}
+\begin{tabular}{p{4.9cm}p{4.2cm}p{7.2cm}}
+Test & Result & Verdict\\[2pt]
+Grid offset $0$, $0.25$, $0.5$ & $0.36$, $0.23$, $1.2$ & changes amplitude, not existence\\
+CFL $0.2$ & same mean and amplitude, period $\times\frac12$ & not a time-integration effect\\
+Start-up $8000$ iterations first order & identical cycle & no effect\\
+Hybrid Rusanov at flagged cells & $0.93/0.83/0.74$ & worse\\
+Conserved-variable reconstruction & NaN at iteration $\approx1505$ & unusable at the shock\\
+Characteristic reconstruction & $0.089/0.016/0.055$ & lower but fluctuating\\
+First-order cells at symmetry ($n=2,4,8$) & $0.006$--$0.21$ & moves the solution; diagnostic only\\
+Full plane, $10^{-3}$ perturbation & identical to baseline & not a symmetry artefact\\
+Full plane, no perturbation & identical; mirror symmetric to $3\times10^{-9}$ & intrinsic to the scheme\\
+\end{tabular}
+\end{table*}
+
+\subsection{What is and is not established}
+Established: the plateau is a bounded limit cycle localised at the grid-aligned stagnation-line shock, with a one-cell profile; its existence is independent of CFL, start-up, the symmetry plane and the perturbation; its amplitude depends on the sub-cell shock position; additional dissipation worsens it; and it does not occur in the independent OpenFOAM solution on the same grid (Section~\ref{sec:of}), which uses a different (Kurganov--Tadmor, minmod) scheme and was initialised from the $96\times240$ solution. Not established: the \emph{cause}. The odd--even diagnostic, the alternating component of $p$ and $\rho$ along the shock, is of order $3\times10^{-4}$ in pressure in both the converged $96\times240$ and the plateaued $192\times480$ runs, and in density $3.3\times10^{-4}$ against $1.0\times10^{-3}$; the difference is small and does not by itself identify a mechanism. A plausible interpretation, not tested here, is a nonlinear interaction between the limiter and the one-cell profile at a stagnation point where the shock is exactly grid aligned, but we have no evidence that distinguishes it from alternatives.
+
+\subsection{The wake is a separate matter}
+With the front-shock cycle suppressed (characteristic or first-order variants) the largest residual moves to the rear of the cylinder, near rays $184$--$187$. For HLLC with characteristic reconstruction at $192\times480$ it sits at $\theta\approx157^\circ$, $r\approx1.18$ with no residual at the front shock. Removing the symmetry plane and seeding an asymmetry grows an asymmetric wake with a maximum density difference $0.32$ against its mirror image and a velocity difference $3.7$ at $\theta=176^\circ$, $r=2.26$ for HLLC (rms $1.1\times10^{-2}$), and $0.137$ with $3.1$ for HLLE (rms $3.7\times10^{-3}$): the rear flow is genuinely unsteady in both cases, which also explains why the global residual cannot reach zero. The front shock is unaffected: the upper-half curvature in the full-plane runs equals the half-plane values to three decimals (HLLE: $0.598/0.460/0.432$, CV $0.439$, with and without the seed), and the shock radius differs between upper and lower half by less than one cell. At $96\times240$ the same experiment with HLLC shows the flank unsteadiness is symmetric, and the unseeded full plane reproduces the half-plane history to round-off.

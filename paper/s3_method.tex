@@ -1,0 +1,83 @@
+\section{Numerical method}\label{sec:method}
+\subsection{Grid and discretisation}
+The solver (\code{euler2d.c}) is a cell-centred finite-volume code on a body-fitted polar O-grid. Cell vertices are $x=-r\cos\theta$, $y=r\sin\theta$ with $\theta\in[0,\pi]$ uniformly spaced in $N_\theta$ intervals, so that the free stream arrives from the negative-$x$ side and the stagnation point lies at $\theta=0$. The radial coordinate is stretched towards the wall,
+\begin{equation}
+r_j=1+(r_{\max}-1)\frac{e^{\sigma\eta_j}-1}{e^{\sigma}-1},\qquad \eta_j=\frac{j}{N_r},
+\label{eq:stretch}
+\end{equation}
+with $\sigma=2$ and $r_{\max}=4$ for $M<8$. Only the upper half-plane is computed; the line $y=0$ is a symmetry plane. Three grids are used throughout: $48\times120$, $96\times240$ and $192\times480$ cells ($N_\theta\times N_r$). The cell height at the shock, where the grid is finest in physical terms, is $h=0.0038R$ on the finest grid and doubles with each coarsening.
+
+Boundary conditions are a slip wall at $r=1$ (reflection of the normal velocity in the ghost cell), reflection at the two symmetry rays, the free-stream state on the outer arc for $\theta<90^\circ$ and zeroth-order extrapolation for $\theta>90^\circ$. The flow is started impulsively from the free stream.
+
+The semi-discrete scheme is
+\begin{equation}
+\frac{\dd\bm U_{ij}}{\dd t}=-\frac{1}{V_{ij}}\sum_{f\in\partial(ij)}\hat{\bm F}_f\,|\bm n_f|,
+\end{equation}
+where $\hat{\bm F}_f$ is a numerical flux evaluated in the face-normal direction from left and right states obtained by reconstruction.
+
+\subsection{Reconstruction and limiters}
+Second-order accuracy is obtained with MUSCL reconstruction of primitive variables $\bm W=(\rho,u,v,p)$: the face states are
+\begin{equation}
+\bm W_{i+\frac12}^{L}=\bm W_i+\tfrac12\,\phi(r_i)\,(\bm W_{i+1}-\bm W_i),\;\;
+r_i=\frac{\bm W_i-\bm W_{i-1}}{\bm W_{i+1}-\bm W_i},
+\end{equation}
+and symmetrically for the right state. Four limiters $\phi(r)$ are implemented: minmod, van Leer~\cite{vanleer}, van Albada~\cite{vanalbada} and superbee. Van Albada's $\phi(r)=(r^2+r)/(r^2+1)$ is smooth, which turns out to be decisive for steady-state convergence (Section~\ref{sec:conv}). A reconstructed state with non-positive density or pressure is replaced by the first-order value.
+
+Two alternative reconstruction variables are available. In \emph{characteristic} reconstruction the neighbouring differences are projected onto the left eigenvectors of the Euler Jacobian in the face-normal direction, limited there, and projected back; this decouples the acoustic, entropy and shear waves in the limiter. \emph{Conserved-variable} reconstruction was also implemented and found unusable at the shock (Section~\ref{sec:cycle}).
+
+\subsection{Numerical fluxes}
+Three approximate Riemann solvers are available.
+
+\paragraph{HLLE.} With signal-speed estimates of Einfeldt~\cite{einfeldt}, $S_L=\min(u_{nL}-a_L,\tilde u_n-\tilde a)$, $S_R=\max(u_{nR}+a_R,\tilde u_n+\tilde a)$ built from Roe averages, the flux is
+\begin{equation}
+\hat{\bm F}=\frac{S_R\bm F_L-S_L\bm F_R+S_LS_R(\bm U_R-\bm U_L)}{S_R-S_L}
+\end{equation}
+when $S_L<0<S_R$ and the upwind flux otherwise. HLLE is positivity preserving and very robust but smears contact and shear waves, because it represents the whole fan by a single averaged state.
+
+\paragraph{HLLC.} Toro, Spruce and Speares~\cite{hllc} restore the contact wave: with
+\begin{equation}
+S_*=\frac{p_R-p_L+\rho_Lu_{nL}(S_L-u_{nL})-\rho_Ru_{nR}(S_R-u_{nR})}{\rho_L(S_L-u_{nL})-\rho_R(S_R-u_{nR})}
+\end{equation}
+the star states $\bm U_{*K}$, $K\in\{L,R\}$, carry the contact speed in the normal direction and, crucially, the \emph{own tangential velocity of each side}, so that a jump in tangential velocity is transported without any numerical dissipation. This is what makes HLLC accurate on shear layers and, as shown below, what makes it noisy behind a grid-aligned shock.
+
+\paragraph{Rusanov.} The local Lax--Friedrichs flux with maximum wave speed $\max(|u_n|+a)$, used as a dissipative fallback in a hybrid test.
+
+Beyond the standard solvers, the code accepts per-face-direction overrides, which are central to Section~\ref{sec:hllc}: a different flux kind on the $\theta$-direction faces (between rays) and on the radial faces; a consistent blend $\hat{\bm F}=\hat{\bm F}_{\rm HLLE}+\epsilon(\hat{\bm F}_{\rm HLLC}-\hat{\bm F}_{\rm HLLE})$; and a \emph{shear-diffused} HLLC in which both star states take the tangential velocity $v_{t}^{\rm HLL}$ of the HLL average state in place of their own, with the kinetic energy adjusted for consistency.
+
+\subsection{Time integration, start-up and convergence}
+Time stepping uses the strong-stability-preserving second-order Runge--Kutta scheme of Gottlieb and Shu~\cite{ssp},
+\begin{align}
+\bm U^{(1)}&=\bm U^n+\Delta t\,\bm L(\bm U^n),\\
+\bm U^{n+1}&=\tfrac12\bm U^n+\tfrac12\bigl[\bm U^{(1)}+\Delta t\,\bm L(\bm U^{(1)})\bigr],
+\end{align}
+with a local time step $\Delta t_{ij}$ set by $\mathrm{CFL}=0.4$ in each cell, since only the steady state is of interest. The first $1500$ iterations are first order in space to get through the impulsive start. The convergence monitor is the $L_2$ norm of the density residual $\dd\rho/\dd t$; a run is declared converged when it falls below $10^{-10}$ of its value at iteration $1500$.
+
+The code is threaded with OpenMP over cells; a $192\times480$ run of $10^{5}$ iterations takes about $30$--$40$ minutes on six cores. With no optional switches the extended code reproduces the earlier binary to the printed digit (residual $2.156033$ after $3000$ iterations at $96\times240$ with HLLC and characteristic reconstruction), which anchors every comparison against the preceding versions.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.78\textwidth]{j4_fields_96.png}
+\caption{Converged $96\times240$ solution (HLLE, van Albada), mirrored to the full plane: (a) density, (b) Mach number. The detached bow shock, the subsonic layer, the expansion round the shoulder and the recompression wake are visible; the white strip on the axis is a plotting gap (cell centres do not reach $y=0$). Produced in Julia.}\label{fig:fields}
+\end{figure*}
+
+\section{Measuring the shock}\label{sec:measure}
+\subsection{Localisation}
+The shock is located ray by ray. A coarse guess (the largest radial density gradient outside the body layer) gives an index $j$ and a local cell size $h$. The shock normal is taken from the interpolated pressure gradient, $\bm n=-\nabla p/|\nabla p|$, and the density is sampled at $13$ points along that line over $\pm6$ cells, using bilinear interpolation in the structured grid. The profile is fitted by an error function,
+\begin{equation}
+\rho(\xi)=\tfrac12(\rho_1+\rho_2)-\tfrac12(\rho_2-\rho_1)\,\mathrm{erf}\!\left(\frac{\xi-\xi_*}{w}\right),
+\label{eq:erf}
+\end{equation}
+with free upstream and downstream densities $\rho_1,\rho_2$, centre $\xi_*$ and width $w$. The fitted centre defines the shock point. The median fitted width is $0.86h$, $1.02h$ and $1.06h$ on the three grids, i.e.\ the captured shock is about one cell thick, which is precisely why sub-cell position error is the central difficulty. Two simpler estimators are kept for comparison: the midpoint crossing $\rho=\tfrac12(\rho_1+\rho_2)$ and the radial gradient maximum. Only rays with a resolved bow shock enter the analysis: $r<0.8\,r_{\max}$, density jump above $1.5$, and $\theta\le100^\circ$. Varying these cut-offs over $\theta\in[60^\circ,120^\circ]$, $r\in[0.6,0.95]\,r_{\max}$ and jump $\ge3$ changes the stagnation curvature by $10^{-5}$ at fixed smoothing length.
+
+\subsection{Curvature by smoothing spline}
+Differentiating a discrete curve twice amplifies noise by $h^{-2}$, so the points are first smoothed. The shock points $(x_k,y_k)$ and their mirror images in $y\to-y$ are parameterised by chord-length arc length and fitted by a cubic smoothing spline $\bm x(s)$ that minimises
+\begin{equation}
+\sum_k\|\bm x(s_k)-\bm x_k\|^2+\lambda\int\|\bm x''(s)\|^2\,\dd s,
+\label{eq:spline}
+\end{equation}
+in the sense of Reinsch~\cite{reinsch}. Using the mirror copies enforces the symmetry $X'(0)=0$ exactly. The penalty is expressed through a physical smoothing length $\ell$ in units of $R$ with $\lambda=\ell^4/10$, so that a given $\ell$ means the same smoothing on every grid; $\ell=0.1R,\;0.2R,\;0.4R$ are the three reported scales. For the data-driven choice we use five-fold cross-validation over $\ell\in[0.1,0.6]R$, holding a point and its mirror out together, and floor the result at $0.1R$ because an unconstrained choice (generalised cross-validation, tried first) drifted to implausibly small scales on noisy runs and gave $\kz=0.644$ on one of them. The curvature of eq.~\eqref{eq:curv} is evaluated at the stagnation point.
+
+\subsection{Reliability flags}
+Because many runs do not converge, each result is flagged by its final residual: \textsc{ok} below $10^{-6}$, \textsc{stall} below $10^{-3}$, otherwise \textsc{unconv}. Curvatures of unconverged runs are shown in brackets and are excluded from the summary figures. Of $80$ catalogued runs, $2$ are \textsc{ok}, $5$ \textsc{stall} and $73$ \textsc{unconv}; this is a property of the experiments (most were designed to provoke or diagnose non-convergence), not of the solver on its design point.
+
+\subsection{Outlier-resistant variant}
+Section~\ref{sec:noise} shows that a single half-cell outlier can dominate $\kz$ at $\ell=0.1R$. A Tukey-bisquare iteratively reweighted version of eq.~\eqref{eq:spline} (weight falling to zero beyond $4$ times the local median residual over $\pm12$ points) is therefore provided as a diagnostic. It repairs the outlier but is not selective enough to leave clean runs alone, so it is reported next to, never instead of, the standard estimate.

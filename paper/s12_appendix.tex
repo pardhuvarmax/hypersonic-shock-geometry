@@ -1,0 +1,186 @@
+\appendix
+\section{Software, data and reproduction}\label{app:repro}
+\subsection{Components}
+Table~\ref{tab:files} lists the components of the \code{init-run} directory and the language of each. All scripts run from that directory; Python uses a project virtual environment (\code{numpy}, \code{scipy}, \code{matplotlib}, \code{jupyterlab}) invoked as \code{python -I} so that stray modules in the working directory cannot shadow the standard library; the Julia project in \code{julia/} pins \code{CairoMakie}.
+
+\begin{table*}[t]\centering\small
+\caption{Components of the study.}\label{tab:files}
+\begin{tabular}{p{4.6cm}p{2.0cm}p{9.5cm}}
+File & Language & Purpose\\[2pt]
+\code{euler2d.c} & C/OpenMP & Euler solver: MUSCL, four limiters, HLLC/HLLE/Rusanov, SSP-RK2, local time stepping, characteristic reconstruction, per-direction flux controls, shock sensor.\\
+\code{shockloc.py} & Python & Erf, midpoint and gradient localisers along the pressure-gradient normal.\\
+\code{measure.py} & Python & Smoothing spline, physical smoothing length, cross-validation, robust spline, reliability flags.\\
+\code{jitter.py}, \code{wake.py} & Python & Ray-to-ray jitter metric; wake comparison against a reference run.\\
+\code{analyze\_all.py} & Python & Measures every run, writes the run table and summary figure.\\
+\code{init\_run.ipynb} & Jupyter & Executed notebook reproducing the main tables and figures.\\
+\code{julia/reference.jl} & Julia & Analytic references (normal shock, Billig, $\theta$--$\beta$--$M$).\\
+\code{julia/figures.jl} & Julia & Figures~\ref{fig:billig}, \ref{fig:ns}, \ref{fig:fields}, \ref{fig:shockbillig}, \ref{fig:stag}, \ref{fig:tbm} and the independent shock measurement.\\
+\code{paraview/render.py} & ParaView & Density and Mach renders from VTK files.\\
+\code{openfoam/} & OpenFOAM 14 & Case generator, runner, conversion to the solver's output format, converted fields.\\
+\code{make\_figs.py}, \code{make\_figs\_bw.py} & Python & Colour and black-and-white versions of the remaining figures.\\
+\code{paper/} & \LaTeX & This document (\code{main.tex} and section files).\\
+\end{tabular}
+\end{table*}
+
+\subsection{Commands}
+\begin{itemize}
+\item Solver: \code{gcc -O3 -fopenmp euler2d.c -lm -o euler2d} then \code{euler2d Mach Nth Nr limiter flux iters offset out [freeze\_it]}, with limiter $0\ldots3$ (minmod, van Leer, van Albada, superbee) and flux $0\ldots2$ (HLLC, HLLE, Rusanov). Environment switches: \code{RECON=char|cons}, \code{STARTUP}, \code{HYB}, \code{SYMFO}, \code{FULL}, \code{PERT}, \code{CFL}, \code{FLUXI/FLUXJ}, \code{EPSI/EPSJ}, \code{SHEARI/SHEARJ}, \code{MASKI/MASKJ}, \code{SHKTHR}.
+\item Measurement: \code{measure.py}, \code{analyze\_all.py [--vtk]}, \code{jitter.py run \ldots}, \code{wake.py ref run \ldots}.
+\item Julia: \code{julia --project=julia julia/figures.jl} (set \code{COLOR=1} for the colour set).
+\item OpenFOAM: \code{openfoam/run\_of.sh tag Nt\_half Nr NPROC [INIT\_FROM]}, \code{openfoam/to\_sol.py}.
+\item Document: \code{make -C paper} builds both versions.
+\end{itemize}
+
+\section{Run catalogue (selected)}
+Table~\ref{tab:runs} lists the runs that carry the main conclusions with their final residuals and status. The complete table of $80$ runs, with all smoothing scales, is in \code{analysis\_table.txt}.
+
+\begin{table*}[t]\centering\small
+\caption{Selected runs (van Albada unless noted; $\ell$ in units of $R$).}\label{tab:runs}
+\begin{tabular}{lllrrl}
+Run & Grid & Flux / variant & Residual & Status & $\Delta/R$\\[2pt]
+\code{grid\_48} & $48\times120$ & HLLE & $3.0\times10^{-10}$ & OK & 0.4481\\
+\code{long\_hlle\_va} & $96\times240$ & HLLE & $8.3\times10^{-10}$ & OK & 0.4474\\
+\code{grid\_192} & $192\times480$ & HLLE & 0.43 & UNCONV & 0.4468\\
+\code{char\_48} & $48\times120$ & HLLE, char.\ recon. & $6.0\times10^{-4}$ & STALL & 0.4488\\
+\code{hlle\_vl\_48} & $48\times120$ & HLLE, van Leer & $6\times10^{-5}$ & STALL & 0.4483\\
+\code{hc\_char\_96} & $96\times240$ & HLLC, char. & 0.12 & UNCONV & 0.4489\\
+\code{hc\_char\_192} & $192\times480$ & HLLC, char. & 0.23 & UNCONV & 0.4476\\
+\code{cfl02\_192} & $192\times480$ & HLLE, CFL 0.2 & 0.48 & UNCONV & 0.4468\\
+\code{hef\_192\_seed} & $192\times480$ full & HLLE, seeded & 0.37 & UNCONV & 0.4468\\
+\code{tr192\_hllc\_long} & $192\times480$ & HLLC, $10^5$ its & 0.020 (final) & UNCONV & 0.4476\\
+\code{tr192\_shIJ\_long} & $192\times480$ & shear diffused & 0.22 (final) & UNCONV & 0.4470\\
+\code{tr192\_sens20} & $192\times480$ & sensor $t=20$ & 1.14 (final) & UNCONV & 0.4471\\
+\code{of48/96/192} & as named & OpenFOAM & drifting & --- & 0.4489/0.4480/0.4474\\
+\end{tabular}
+\end{table*}
+
+
+\section{Flux and reconstruction details}\label{app:flux}
+\subsection{Characteristic decomposition}
+For a face with unit normal $\bm n=(n_x,n_y)$ and tangent $\bm\tau=(-n_y,n_x)$, write $u_n=\bm u\cdot\bm n$, $u_\tau=\bm u\cdot\bm\tau$. In primitive variables $\bm W=(\rho,u_n,u_\tau,p)$ the one-dimensional Euler system is $\partial_t\bm W+\bm A\,\partial_n\bm W=0$ with
+\begin{equation}
+\bm A=\begin{pmatrix}u_n&\rho&0&0\\0&u_n&0&1/\rho\\0&0&u_n&0\\0&\rho a^2&0&u_n\end{pmatrix}.
+\end{equation}
+The eigenvalues are $u_n-a$, $u_n$ (twice: entropy and shear) and $u_n+a$, with left eigenvectors
+\begin{align}
+\bm l_1&=\tfrac12\bigl(0,\,-\rho/a,\,0,\,1/a^2\bigr), & \bm l_2&=\bigl(1,\,0,\,0,\,-1/a^2\bigr),\notag\\
+\bm l_3&=\bigl(0,\,0,\,1,\,0\bigr), & \bm l_4&=\tfrac12\bigl(0,\,\rho/a,\,0,\,1/a^2\bigr).
+\end{align}
+Characteristic reconstruction applies the limiter to $\bm l_k\cdot\Delta\bm W$ for the four fields, evaluated at an averaged state of the two cells adjacent to the face, and returns to primitive variables with the right eigenvectors. The limiter then acts independently on the acoustic, entropy and shear waves, which is why it freezes the front shock more effectively than limiting primitives: a jump in $\rho$ that is entirely an entropy wave is not clipped by the pressure field that is smooth across it.
+
+\subsection{HLLC star states}
+With wave speeds $S_L$, $S_*$, $S_R$ as in the main text, the star state on side $K\in\{L,R\}$ is
+\begin{equation}
+\bm U_{*K}=\rho_K\frac{S_K-u_{nK}}{S_K-S_*}\begin{pmatrix}1\\ u_x^{*}\\ u_y^{*}\\ \dfrac{E_K}{\rho_K}+(S_*-u_{nK})\Bigl(S_*+\dfrac{p_K}{\rho_K(S_K-u_{nK})}\Bigr)\end{pmatrix},
+\end{equation}
+with the star velocity $\bm u^*=\bm u_K+(S_*-u_{nK})\bm n$, i.e.\ the normal component is replaced by $S_*$ while the tangential component of side $K$ is kept. The flux is $\hat{\bm F}=\bm F_K+S_K(\bm U_{*K}-\bm U_K)$ in the corresponding region. In the \emph{shear-diffused} variant used in Section~\ref{sec:hllc} the tangential component of $\bm u^*$ is replaced by the Roe-averaged tangential velocity $\tilde u_\tau$ on both sides and the total energy is corrected by $\tfrac12\rho_K\tfrac{S_K-u_{nK}}{S_K-S_*}(\tilde u_\tau^2-u_{\tau K}^2)$ so that the specific kinetic energy of the star state is consistent. With this change the middle wave carries no jump in tangential velocity, and the flux can be written as the original HLLC flux plus a dissipative term proportional to $\tilde u_\tau-u_{\tau K}$; that term is what the sensor of Section~\ref{sec:hllc} switches on.
+
+\subsection{Shock sensor}
+For each cell, $s_{ij}=\max_{q\in\mathcal N(i,j)}|p_q-p_{ij}|/\min(p_q,p_{ij})$ over the four neighbours. A face between cells $a$ and $b$ receives the shear-diffused star states if $\max(s_a,s_b)>t$, otherwise standard HLLC. Measured on the $96\times240$ HLLC solution: $s$ is essentially zero in the free stream, its 99th percentile is $0.43$ in the smooth post-shock region, and the largest values reach $27$--$32$ in the cells of the bow shock. In the wake ($x>0$, $1.05<r<3$) the median is $0.11$, the 99th percentile $5.3$ and the maximum $9.8$. A threshold $t=0.5$ therefore flags $5.2\%$ of the wake cells and $t=2$ flags $3.0\%$, while $t=10$ and $t=20$ flag none; this is why thresholds $t=10$--$20$ select the bow shock and leave the wake to HLLC, and why $t\le2$ changes the wake (Table~\ref{tab:sensor}). The snapshot is of a single run; a different flow state could shift the wake maximum.
+
+\section{Glossary of notation}
+\begin{description}[leftmargin=2.2em,style=nextline,itemsep=1pt]
+\item[$R$] cylinder radius; unit of length.
+\item[$h$] local cell height at the shock.
+\item[$\ell$] smoothing length of the spline, in units of $R$.
+\item[$\kz$] shock curvature at the stagnation point, in units of $1/R$.
+\item[$\Delta$] shock stand-off distance along the axis.
+\item[CV] five-fold cross-validated smoothing length, floored at $0.1R$.
+\item[jitter] rms ray-to-ray deviation of plateau density (\%) or shock position ($h$) about a smooth cubic in $y^2$.
+\item[HLLE/HLLC] approximate Riemann solvers of Harten--Lax--van Leer--Einfeldt and with contact restoration.
+\end{description}
+
+\section{Complete run table}
+Tables~\ref{tab:all1} and \ref{tab:all2} reproduce \code{analysis\_table.txt}. Brackets mark curvatures of unconverged runs; $\ell$ is in units of $R$; the final residual is that of the last logged iteration. Run names are those of the \code{runs/} directory (prefixes: \code{tr} for the HLLC-trace experiments, \code{hc} for HLLC with characteristic reconstruction, \code{hef}/\code{hcf} for full-plane runs, \code{v} for the candidate tests of Section~\ref{sec:cycle}).
+\begin{table*}[t]\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{All runs, part 1.}\label{tab:all1}
+\begin{tabular}{lrlrrrrrrr}
+Run & residual & status & $\Delta/R$ & err.\% & $\kz(0.1)$ & $\kz(0.2)$ & $\kz(0.4)$ & $\kz$(CV) & scat./$h$\\[2pt]
+\code{cfl02\_192} & 4.8e-01 & UNCONV & 0.4468 & 1.7 & [0.595] & [0.478] & [0.434] & [0.449] & 0.110 \\
+\code{char\_48} & 6.0e-04 & STALL & 0.4488 & 2.1 & 0.364 & 0.463 & 0.442 & 0.452 & 0.044 \\
+\code{diag\_hllc96} & 6.0e-01 & UNCONV & 0.4496 & 2.3 & [0.413] & [0.319] & [0.394] & [0.370] & 0.198 \\
+\code{diag\_hlle96} & 3.8e-01 & UNCONV & 0.4475 & 1.8 & [0.472] & [0.508] & [0.436] & [0.477] & 0.116 \\
+\code{frz2\_hlle\_mm} & 2.0e-01 & UNCONV & 0.4476 & 1.9 & [0.512] & [0.475] & [0.431] & [0.430] & 0.088 \\
+\code{frz\_ctrl\_hlle\_vl} & 3.8e-01 & UNCONV & 0.4475 & 1.8 & [0.472] & [0.508] & [0.436] & [0.477] & 0.116 \\
+\code{frz\_hlle\_mm} & 3.5e-01 & UNCONV & 0.4476 & 1.9 & [0.513] & [0.476] & [0.432] & [0.431] & 0.088 \\
+\code{grid\_192} & 4.3e-01 & UNCONV & 0.4468 & 1.7 & [0.604] & [0.430] & [0.429] & [0.423] & 0.115 \\
+\code{grid\_48} & 3.0e-10 & OK & 0.4481 & 2.0 & 0.366 & 0.455 & 0.444 & 0.454 & 0.066 \\
+\code{hc\_char\_192} & 2.3e-01 & UNCONV & 0.4476 & 1.8 & [0.181] & [0.333] & [0.425] & [0.390] & 0.160 \\
+\code{hc\_char\_48} & 1.4e-01 & UNCONV & 0.4526 & 3.0 & [0.583] & [0.584] & [0.434] & [0.444] & 0.094 \\
+\code{hc\_char\_96} & 1.2e-01 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.146 \\
+\code{hc\_prim\_48} & 1.1e-01 & UNCONV & 0.4527 & 3.0 & [0.537] & [0.557] & [0.417] & [0.411] & 0.220 \\
+\code{hcf\_192\_seed} & 3.0e-01 & UNCONV & 0.4476 & 1.8 & [0.181] & [0.333] & [0.425] & [0.390] & 0.160 \\
+\code{hcf\_96\_noseed} & 1.2e-01 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.146 \\
+\code{hcf\_96\_seed} & 1.3e-01 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.146 \\
+\code{hef\_192\_noseed} & 3.5e-01 & UNCONV & 0.4469 & 1.7 & [0.598] & [0.460] & [0.432] & [0.439] & 0.110 \\
+\code{hef\_192\_seed} & 3.6e-01 & UNCONV & 0.4469 & 1.7 & [0.598] & [0.460] & [0.432] & [0.439] & 0.110 \\
+\code{hllc\_mm\_96} & 1.8e-01 & UNCONV & 0.4495 & 2.3 & [0.487] & [0.354] & [0.394] & [0.376] & 0.142 \\
+\code{hllc\_sb\_96} & 8.0e+00 & UNCONV & 0.4549 & 3.5 & [2.250] & [0.756] & [0.523] & [0.536] & 0.296 \\
+\code{hllc\_vl\_48} & 3.8e-01 & UNCONV & 0.4529 & 3.1 & [0.552] & [0.580] & [0.411] & [0.406] & 0.143 \\
+\code{hllc\_vl\_96} & 4.5e-01 & UNCONV & 0.4496 & 2.3 & [0.412] & [0.319] & [0.394] & [0.370] & 0.187 \\
+\code{hllc\_vl\_96\_off05} & 5.0e-01 & UNCONV & 0.4499 & 2.4 & [1.014] & [0.196] & [0.418] & [0.350] & 0.199 \\
+\code{hlle\_vl\_48} & 6.2e-05 & STALL & 0.4483 & 2.0 & 0.391 & 0.479 & 0.455 & 0.445 & 0.073 \\
+\code{hlle\_vl\_96} & 5.6e-01 & UNCONV & 0.4476 & 1.8 & [0.471] & [0.520] & [0.440] & [0.446] & 0.126 \\
+\code{long\_hlle\_va} & 8.3e-10 & OK & 0.4474 & 1.8 & 0.470 & 0.477 & 0.435 & 0.434 & 0.103 \\
+\code{p192\_off00} & 3.6e-01 & UNCONV & 0.4468 & 1.7 & [0.596] & [0.464] & [0.432] & [0.441] & 0.110 \\
+\code{p192\_off025} & 2.3e-01 & UNCONV & 0.4471 & 1.7 & [0.518] & [0.478] & [0.442] & [0.443] & 0.111 \\
+\code{p192\_off05} & 1.2e+00 & UNCONV & 0.4461 & 1.5 & [0.276] & [0.319] & [0.407] & [0.250] & 0.112 \\
+\code{probe\_hllc\_mm} & 2.3e-01 & UNCONV & 0.4495 & 2.3 & [0.483] & [0.352] & [0.394] & [0.376] & 0.152 \\
+\code{probe\_hllc\_va} & 1.9e-01 & UNCONV & 0.4495 & 2.3 & [0.485] & [0.350] & [0.397] & [0.391] & 0.197 \\
+\code{probe\_hllc\_vl} & 6.0e-01 & UNCONV & 0.4496 & 2.3 & [0.413] & [0.319] & [0.394] & [0.370] & 0.198 \\
+\code{probe\_hlle\_mm} & 3.5e-03 & UNCONV & 0.4476 & 1.9 & [0.512] & [0.475] & [0.431] & [0.430] & 0.088 \\
+\code{probe\_hlle\_va} & 7.0e-05 & STALL & 0.4474 & 1.8 & 0.470 & 0.477 & 0.435 & 0.434 & 0.103 \\
+\code{probe\_hlle\_vl} & 3.8e-01 & UNCONV & 0.4475 & 1.8 & [0.472] & [0.508] & [0.436] & [0.477] & 0.116 \\
+\code{tr192\_hllc} & 5.7e-02 & UNCONV & 0.4476 & 1.8 & [0.181] & [0.333] & [0.425] & [0.390] & 0.160 \\
+\code{tr192\_hllc\_long} & 2.0e-02 & UNCONV & 0.4476 & 1.8 & [0.181] & [0.333] & [0.425] & [0.390] & 0.160 \\
+\code{tr192\_sens} & 1.7e-01 & UNCONV & 0.4471 & 1.7 & [0.628] & [0.444] & [0.425] & [0.475] & 0.117 \\
+\code{tr192\_sens20} & 1.1e+00 & UNCONV & 0.4471 & 1.7 & [0.623] & [0.439] & [0.426] & [0.509] & 0.116 \\
+\code{tr192\_shIJ} & 1.9e-02 & UNCONV & 0.4470 & 1.7 & [0.628] & [0.450] & [0.426] & [0.483] & 0.117 \\
+\end{tabular}
+\end{table*}
+\begin{table*}[t]\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{All runs, part 2.}\label{tab:all2}
+\begin{tabular}{lrlrrrrrrr}
+Run & residual & status & $\Delta/R$ & err.\% & $\kz(0.1)$ & $\kz(0.2)$ & $\kz(0.4)$ & $\kz$(CV) & scat./$h$\\[2pt]
+\code{tr192\_shIJ\_long} & 2.2e-01 & UNCONV & 0.4470 & 1.7 & [0.629] & [0.454] & [0.427] & [0.488] & 0.118 \\
+\code{tr192\_shJ} & 1.1e-01 & UNCONV & 0.4471 & 1.7 & [0.604] & [0.421] & [0.429] & [0.418] & 0.145 \\
+\code{tr48\_eIJ0.25} & 1.5e-01 & UNCONV & 0.4525 & 3.0 & [0.647] & [0.544] & [0.431] & [0.475] & 0.079 \\
+\code{tr48\_hllc} & 1.8e-01 & UNCONV & 0.4502 & 2.4 & [0.234] & [0.442] & [0.436] & [0.439] & 0.109 \\
+\code{tr48\_hlle} & 6.1e-04 & STALL & 0.4488 & 2.1 & 0.364 & 0.463 & 0.442 & 0.452 & 0.044 \\
+\code{tr48\_shIJ} & 3.4e-02 & UNCONV & 0.4507 & 2.6 & [0.450] & [0.490] & [0.422] & [0.424] & 0.079 \\
+\code{tr48\_shJ} & 6.4e-04 & STALL & 0.4474 & 1.8 & 0.156 & 0.246 & 0.417 & 0.413 & 0.081 \\
+\code{tr\_Ihlle} & 1.6e-01 & UNCONV & 0.4489 & 2.2 & [0.634] & [0.469] & [0.426] & [0.426] & 0.113 \\
+\code{tr\_Jhlle} & 2.3e-03 & UNCONV & 0.4475 & 1.8 & [0.171] & [0.465] & [0.450] & [0.454] & 0.085 \\
+\code{tr\_eI0.25} & 8.9e-03 & UNCONV & 0.4492 & 2.2 & [0.648] & [0.449] & [0.423] & [0.423] & 0.135 \\
+\code{tr\_eI0.5} & 8.3e-02 & UNCONV & 0.4488 & 2.1 & [0.624] & [0.506] & [0.435] & [0.433] & 0.128 \\
+\code{tr\_eI0.75} & 1.1e-03 & UNCONV & 0.4490 & 2.2 & [0.640] & [0.504] & [0.432] & [0.431] & 0.153 \\
+\code{tr\_eIJ0.25} & 1.2e-02 & UNCONV & 0.4477 & 1.9 & [0.459] & [0.490] & [0.438] & [0.449] & 0.073 \\
+\code{tr\_eIJ0.5} & 1.7e-03 & UNCONV & 0.4478 & 1.9 & [0.453] & [0.495] & [0.442] & [0.446] & 0.078 \\
+\code{tr\_eIJ0.75} & 1.2e-01 & UNCONV & 0.4478 & 1.9 & [0.427] & [0.518] & [0.451] & [0.457] & 0.091 \\
+\code{tr\_eJ0.25} & 2.0e-03 & UNCONV & 0.4475 & 1.8 & [0.181] & [0.467] & [0.450] & [0.455] & 0.088 \\
+\code{tr\_eJ0.5} & 2.1e-03 & UNCONV & 0.4476 & 1.9 & [0.191] & [0.470] & [0.450] & [0.455] & 0.092 \\
+\code{tr\_eJ0.75} & 2.2e-03 & UNCONV & 0.4477 & 1.9 & [0.205] & [0.474] & [0.451] & [0.446] & 0.099 \\
+\code{tr\_hllc} & 1.8e-01 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.135 \\
+\code{tr\_hllc\_29k} & 9.5e-02 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.146 \\
+\code{tr\_hllc\_31k} & 1.4e-01 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.133 \\
+\code{tr\_hlle} & 1.5e-02 & UNCONV & 0.4477 & 1.9 & [0.462] & [0.484] & [0.434] & [0.433] & 0.077 \\
+\code{tr\_mI2} & 1.9e-01 & UNCONV & 0.4489 & 2.2 & [0.616] & [0.506] & [0.440] & [0.438] & 0.135 \\
+\code{tr\_mI4} & 7.0e-02 & UNCONV & 0.4488 & 2.1 & [0.608] & [0.486] & [0.432] & [0.434] & 0.133 \\
+\code{tr\_mJ2} & 8.9e-02 & UNCONV & 0.4489 & 2.2 & [0.615] & [0.505] & [0.439] & [0.437] & 0.145 \\
+\code{tr\_mboth2} & 1.5e-01 & UNCONV & 0.4489 & 2.2 & [0.616] & [0.507] & [0.440] & [0.438] & 0.141 \\
+\code{tr\_sens} & 1.5e-03 & UNCONV & 0.4478 & 1.9 & [0.469] & [0.499] & [0.438] & [0.441] & 0.096 \\
+\code{tr\_sens10} & 7.5e-02 & UNCONV & 0.4479 & 1.9 & [0.470] & [0.499] & [0.438] & [0.442] & 0.096 \\
+\code{tr\_sens2} & 6.5e-02 & UNCONV & 0.4479 & 1.9 & [0.469] & [0.499] & [0.438] & [0.441] & 0.095 \\
+\code{tr\_sens20} & 4.8e-02 & UNCONV & 0.4476 & 1.9 & [0.256] & [0.444] & [0.426] & [0.430] & 0.091 \\
+\code{tr\_shI} & 5.0e-03 & UNCONV & 0.4492 & 2.2 & [0.642] & [0.447] & [0.420] & [0.420] & 0.135 \\
+\code{tr\_shIJ} & 3.6e-03 & UNCONV & 0.4477 & 1.9 & [0.461] & [0.486] & [0.435] & [0.437] & 0.094 \\
+\code{tr\_shJ} & 2.1e-03 & UNCONV & 0.4475 & 1.8 & [0.178] & [0.466] & [0.450] & [0.445] & 0.115 \\
+\code{v\_char} & 5.5e-02 & UNCONV & 0.4470 & 1.7 & [0.630] & [0.464] & [0.429] & [0.502] & 0.103 \\
+\code{v\_full} & 3.7e-01 & UNCONV & 0.4469 & 1.7 & [0.598] & [0.460] & [0.432] & [0.439] & 0.110 \\
+\code{v\_hyb3} & 7.4e-01 & UNCONV & 0.4470 & 1.7 & [0.668] & [0.517] & [0.440] & [0.527] & 0.114 \\
+\code{v\_startup8000} & 3.5e-01 & UNCONV & 0.4468 & 1.7 & [0.595] & [0.487] & [0.434] & [0.453] & 0.110 \\
+\code{v\_symfo2} & 1.3e-01 & UNCONV & 0.4475 & 1.8 & [0.583] & [0.433] & [0.441] & [0.433] & 0.108 \\
+\code{v\_symfo4} & 1.8e-02 & UNCONV & 0.4497 & 2.3 & [0.601] & [0.609] & [0.512] & [0.613] & 0.104 \\
+\code{v\_symfo8} & 6.5e-03 & UNCONV & 0.4506 & 2.5 & [0.591] & [0.575] & [0.505] & [0.543] & 0.106 \\
+\end{tabular}
+\end{table*}

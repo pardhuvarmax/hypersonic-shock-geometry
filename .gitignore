@@ -1,0 +1,17 @@
+# environments, caches, binaries
+.venv/
+__pycache__/
+*.pyc
+euler2d
+euler2d_v*
+# bulky generated data (regenerate with the run_*.sh scripts / openfoam/run_of.sh)
+runs/*/sol.dat
+runs/*/resfield.dat
+runs/*/sol.vtk
+runs/*/probecell.log
+runs/*/*.png
+openfoam/cases/
+# LaTeX build products
+paper/*.aux
+paper/*.log
+paper/*.out

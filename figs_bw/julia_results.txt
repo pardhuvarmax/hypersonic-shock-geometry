@@ -1,0 +1,14 @@
+Julia re-measurement (midpoint crossing + quartic-in-y fit over |y|<0.5), Billig M=6: standoff 0.4395 kappa0 0.4212
+48x120      npts= 22  stand-off(x0) 0.4364  kappa0(quartic fit |y|<0.5) 0.534  rms dev from Billig (y<1.5) 0.0122 R
+96x240      npts= 44  stand-off(x0) 0.4451  kappa0(quartic fit |y|<0.5) 0.549  rms dev from Billig (y<1.5) 0.0061 R
+192x480     npts= 88  stand-off(x0) 0.4470  kappa0(quartic fit |y|<0.5) 0.442  rms dev from Billig (y<1.5) 0.0049 R
+OF 48x120   npts= 22  stand-off(x0) 0.4459  kappa0(quartic fit |y|<0.5) 0.561  rms dev from Billig (y<1.5) 0.0088 R
+OF 96x240   npts= 44  stand-off(x0) 0.4476  kappa0(quartic fit |y|<0.5) 0.485  rms dev from Billig (y<1.5) 0.0054 R
+OF 192x480  npts= 88  stand-off(x0) 0.4476  kappa0(quartic fit |y|<0.5) 0.458  rms dev from Billig (y<1.5) 0.0051 R
+48x120      stagnation-line wall density 5.732  wall pressure 46.936
+96x240      stagnation-line wall density 5.718  wall pressure 46.850
+192x480     stagnation-line wall density 5.725  wall pressure 46.985
+OF 48x120   stagnation-line wall density 5.675  wall pressure 46.590
+OF 96x240   stagnation-line wall density 5.692  wall pressure 46.722
+OF 192x480  stagnation-line wall density 5.707  wall pressure 46.835
+Rayleigh pitot p0'/p1 at M=6: 46.815 (inviscid stagnation-point wall pressure, nondim. p1=1)
