@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate an OpenFOAM-14 shockFluid (Kurganov central scheme) case for the Mach-M cylinder bow shock,
-same geometry/grid family as init-run/euler2d.c: half annulus R=1..rmax, exponential radial stretching
+same geometry/grid family as euler2d.c in this repository: half annulus R=1..rmax, exponential radial stretching
 (sigma=2), symmetry planes at theta=0 and pi, slip wall, freestream outer arc for theta<90 deg and
 zero-gradient outflow for theta>90 deg.
 usage: make_case.py CASEDIR Mach Nt_half Nr endTime maxCo limiter(vanAlbada|vanLeer|Minmod|SuperBee) [fluxScheme]"""

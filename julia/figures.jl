@@ -1,5 +1,5 @@
 # Black-and-white Julia figures (CairoMakie) + an independent Julia re-measurement of the shock.
-# usage (from init-run/):  julia --project=julia julia/figures.jl
+# usage (from hypersonic-shock-geometry/):  julia --project=julia julia/figures.jl
 using CairoMakie, DelimitedFiles, Printf, Statistics, LinearAlgebra
 CairoMakie.activate!(type = "pdf")
 const γ = 1.4

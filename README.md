@@ -1,4 +1,4 @@
-# init-run: Mach 6 cylinder bow shock (proposal T6, minimal version)
+# hypersonic-shock-geometry: Mach 6 cylinder bow shock (proposal T6, minimal version)
 
 | Tool | File |
 |---|---|
@@ -73,7 +73,7 @@ Reading: for HLLE the plateau depends strongly on limiter smoothness (consistent
 Converged at iteration 50083 (solver criterion: residual < 1e-10 x residual at iteration 1500; absolute ~8e-10 at 50000).
 Residual: 7e-5 @20k, 1.3e-6 @30k, 3.7e-8 @40k, 8.3e-10 @50k. Shock position frozen (std 0.000 cells over 40k-60k).
 Stand-off 0.4474 (+1.8% vs Billig); kappa0(ell=0.1,0.2,0.4 R; erf) = 0.470, 0.477, 0.435, CV 0.434 (Billig 0.421); shape RMS 0.0059.
-First fully converged solution in the init-run.
+First fully converged solution in this study.
 
 ## Grid study, HLLE + van Albada, Mach 6 (`run_grid.sh`, `runs/grid_48`, `runs/long_hlle_va`, `runs/grid_192`)
 | grid | converged | standoff (Billig 0.4395) | kappa0 at ell = 0.1 / 0.2 / 0.4 R (erf; Billig 0.421) | CV kappa0 | shape RMS |

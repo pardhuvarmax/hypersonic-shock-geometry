@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert an OpenFOAM shockFluid case (latest or given time) to the init-run sol.dat format so shockloc/measure apply.
+"""Convert an OpenFOAM shockFluid case (latest or given time) to the sol.dat format so shockloc/measure apply.
 Units: OpenFOAM run has p_inf=1, T_inf=1, a_inf=1 (rho_inf=1.4); euler2d has rho_inf=1, p_inf=1, a_inf=sqrt(1.4).
 => rho/1.4, U*sqrt(1.4), p unchanged. Cell order of blockMesh (theta-major, radial fastest) == euler2d (i theta, j radial).
 usage: to_sol.py CASEDIR OUT.dat Mach Nt_half Nr [time]"""
