@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+title: "Differential-Geometric Analysis of a Captured Bow Shock: a Mach-6 Cylinder Study with Two Independent Finite-Volume Codes"
+type: software
+authors:
+  - family-names: Konduru
+    given-names: Pardhu Sri Rushi Varma
+    orcid: "https://orcid.org/0009-0005-3251-9944"
+repository-code: "https://github.com/pardhuvarmax/hypersonic-shock-geometry"
+license: MIT
+date-released: "2026-12-22"
+keywords:
+  - computational fluid dynamics
+  - hypersonic flow
+  - bow shock
+  - finite-volume method
+  - shock curvature
+  - OpenFOAM
+abstract: >-
+  A small test configuration for measuring the geometry of a captured shock: inviscid Mach 6 flow over a
+  circular cylinder, computed with an in-house second-order finite-volume solver in C/OpenMP and
+  cross-checked with OpenFOAM. Includes the solver, the shock-localisation and curvature analysis scripts,
+  results, figures and a short report.
