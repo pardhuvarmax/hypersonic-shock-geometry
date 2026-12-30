@@ -2,6 +2,27 @@
 > A Mach 6 Cylinder Study With Two Independent Finite Volume Codes. (proposal T6, minimal version)
 
 
+## Shock-fitted reference (what the curvature really is)
+
+A captured shock and Billig's correlation disagreed about the stagnation curvature at high Mach number, and neither could say which was wrong. `python-src/shockfit.py` settles it: a small Chebyshev solver in which the bow shock is a boundary of the domain, moved by the exact Rankine-Hugoniot relations, so there is no smeared profile, no localiser and no smoothing length. Three resolutions agree to 2e-5 for M >= 6 and the stagnation pressure is exact to 5e-7.
+
+![Shock-fitted reference against Billig and the captured runs, and the eight-offset ensemble.](figures/png/11_fitted_reference.png)
+
+| M | stand-off: fitted / Billig | kappa0 R: fitted / Billig | captured kappa0 (96x240, l = 0.4 R) |
+|---|---|---|---|
+| 4 | 0.5429 / 0.5168 | 0.3877 / 0.3276 | 0.380 |
+| 6 | 0.4466 / 0.4395 | 0.4429 / 0.4212 | 0.435 |
+| 10 | 0.4013 / 0.4045 | 0.4740 / 0.5103 | 0.468 |
+| 20 | 0.3829 / 0.3905 | 0.4878 / 0.5920 | 0.486 |
+
+- **The gap is mostly Billig's.** For the inviscid cylinder his curvature is 5% low at M = 6 and 21% high at M = 20; his stand-off is good to 2.5% for M >= 6.
+- **Part of it is ours.** The captured curvature is low by up to 10% (M = 7), even in converged runs.
+- **Eight grid offsets** (M = 6, 96x240): stand-off scatters by 0.0007, kappa0(0.4 R) runs from 0.392 to 0.438 *smoothly* with the offset, and the mean (0.422) stays 5% below the fitted value. The earlier "0.43 +/- 0.01" was too confident.
+- Compact fits for gamma = 1.4, full cylinder, 3 <= M <= 100: stand-off/R = 0.3758 exp(4.688 / M^1.841), Rc/R = 2.019 exp(1.212 / (M-1)^1.475).
+
+Run: `python python-src/shockfit.py 20` (about a minute), `python python-src/shockfit_sweep.py`, `scripts/run_gridmach.sh`, `python python-src/make_figs4.py` (`MODE=color|bw`). Numbers: `results/shockfit_sweep.csv`, `results/gridmach_table.csv`.
+
+
 ## Simulation video
 
 Time-accurate Mach 6 run (HLLE + van Albada): density, Mach number, numerical schlieren, nose zoom and stagnation-line profile, with live histories of stand-off, wall pressure and stagnation curvature against Billig and the exact pitot value. Click a preview for the full 1080p mp4.
@@ -30,7 +51,7 @@ Eleven separate steady-state runs (96x240, HLLE + van Albada, `scripts/run_machs
 - **Converged:** M = 4, 6, 7, 10, 12, 20 (residual below 1e-3). **Not converged:** M = 5 (0.08), 8 (1.2), 14 (3.1), 16 (1.1), 18 (6.6e-3). The video marks them with a red ring; their numbers are single snapshots of an unsteady state.
 - **Stand-off** is within 2% of Billig for M = 6 to 20 (-0.2% at M = 8, about -1.8% at M = 20) and +5% at M = 4, where Billig's correlation is least reliable.
 - **Wall pressure** equals the Rayleigh pitot value to 0.3% in every run except M = 14 (-2.1%, unconverged).
-- **Stagnation curvature at l = 0.4 R is 8 to 25% below Billig for M >= 7** (for example 0.486 against 0.592 at M = 20), and 16% above at M = 4. Running the same estimator on Billig's exact curve returns Billig's value, so the gap is not the estimator. I did not find the cause: grid resolution at 96x240, or Billig's correlation itself at high Mach, are both possible and neither was tested.
+- **Stagnation curvature at l = 0.4 R is 8 to 25% below Billig for M >= 7** (for example 0.486 against 0.592 at M = 20), and 16% above at M = 4. Running the same estimator on Billig's exact curve returns Billig's value, so the gap is not the estimator. The cause was found later with a shock-fitted solution: mostly Billig's correlation, partly a low bias of the captured curvature (see [above](#shock-fitted-reference-what-the-curvature-really-is)).
 
 ## Measurement-pipeline video
 
@@ -73,7 +94,7 @@ All commands are run from the repository root (`.venv/bin/python -I python-src/<
 |---|---|
 | `c-src/euler2d.c` | C + OpenMP Euler solver (MUSCL, 4 limiters, HLLC/HLLE/Rusanov, SSP-RK2, local dt, characteristic reconstruction, per-direction flux controls, shock sensor). Build: `gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d`. `c-src/variants/` holds older source snapshots used for regression checks. |
 | `bin/` | Compiled solver binaries (git-ignored; `euler2d_v2`/`v3`/`v4`/`v5`/`v6` are the builds referred to below). |
-| `python-src/` | `shockgeom.py`, `shockloc.py`, `measure.py`, `compare_loc.py` (geometry pipeline); `analyze_all.py`, `jitter.py`, `wake.py` (analysis); `make_figs_bw.py`, `make_figs_color.py`, `make_figs2.py`, `make_figs3.py` (figures). |
+| `python-src/` | `shockfit.py`, `shockfit_sweep.py` (shock-fitted reference solver); `shockgeom.py`, `shockloc.py`, `measure.py`, `compare_loc.py` (geometry pipeline); `analyze_all.py`, `jitter.py`, `wake.py` (analysis); `make_figs_bw.py`, `make_figs_color.py`, `make_figs2.py`, `make_figs3.py`, `make_figs4.py` (figures). |
 | `scripts/` | `run_*.sh` experiment launchers; each `cd`s into `runs/` itself and calls `../../bin/euler2d*`. Outputs go to `runs/<case>/`. |
 | `runs/` | One directory per run (`residual.log`, `shockpos.log`, `sol.dat`, ...). Large fields are git-ignored. |
 | `results/` | `analysis_table.txt` (`python python-src/analyze_all.py > results/analysis_table.txt`) and `shock_geometry.png`. |
@@ -115,7 +136,7 @@ Reliability flag (final residual): OK < 1e-6, STALL 1e-6..1e-3, UNCONV >= 1e-3. 
 | 48x120 HLLE+vA, char. recon (`char_48`) | STALL 6e-4 | 0.4488 (+2.1%) | 0.364 / 0.463 / 0.442 | 0.452 (l=0.31) |
 | 192x480 HLLE+vA (`grid_192`) | UNCONV 0.43 | 0.4468 (+1.7%) | [0.604 / 0.430 / 0.429] | [0.423] |
 
-- Stand-off is 1.7-2.5% above Billig in every run (essentially grid-independent -> likely Billig's own error).
+- Stand-off is 1.7-2.5% above Billig in every run (essentially grid-independent -> Billig's own error, confirmed by the shock-fitted value 0.4466, +1.6%).
 - At the larger smoothing lengths kappa0 sits at 0.43-0.48 across grids; below 0.1 R it is estimator-dependent (erf biased high, midpoint low), hence the floor on the automatic scale. The CV-chosen length varies run to run (0.16-0.51 R), so always check the fixed-scale columns too.
 - All HLLC runs and most others are UNCONV (limit cycles, see below); `hllc_sb_96` diverged.
 
@@ -123,7 +144,8 @@ Reliability flag (final residual): OK < 1e-6, STALL 1e-6..1e-3, UNCONV >= 1e-3. 
 - Half-plane with symmetry on y=0, which suppresses asymmetric carbuncle modes.
 - First-order start-up for 1500 iterations, then second order.
 - Cause of the 96x240 residual plateau not yet diagnosed (not checked where the residual peaks).
-- Grid-offset study has one offset (0.5) only; the proposal specifies eight.
+- The captured curvature depends on where the shock sits inside a cell (+/-0.02 at l = 0.4 R, M = 6) and is biased low by about 0.02; whether the solution or the localiser causes the bias is open.
+- The shock-fitted solver handles one smooth bow shock on a circular cylinder only (inviscid, gamma = 1.4).
 
 ## Residual-plateau diagnosis (96x240, 20000 its; `run_probe.sh`, `runs/probe_*`, `runs/diag_*`)
 Residual peaks sit inside the shock front on the flanks (~20 deg for HLLE, ~50 deg for HLLC), not at wall/axis/outer boundary.

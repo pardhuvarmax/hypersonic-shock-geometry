@@ -10,6 +10,7 @@ File & Language & Purpose\\[2pt]
 \code{c-src/euler2d.c} & C/OpenMP & Euler solver: MUSCL, four limiters, HLLC/HLLE/Rusanov, SSP-RK2, local time stepping, characteristic reconstruction, per-direction flux controls, shock sensor.\\
 \code{python-src/shockloc.py} & Python & Erf, midpoint and gradient localisers along the pressure-gradient normal.\\
 \code{python-src/measure.py} & Python & Smoothing spline, physical smoothing length, cross-validation, robust spline, reliability flags.\\
+\code{python-src/shockfit.py}, \code{shockfit\_sweep.py} & Python & Shock-fitted Chebyshev solver and its Mach sweep (Section~\ref{sec:fitted}).\\
 \code{python-src/jitter.py}, \code{python-src/wake.py} & Python & Ray-to-ray jitter metric; wake comparison against a reference run.\\
 \code{python-src/analyze\_all.py} & Python & Measures every run, writes the run table and summary figure.\\
 \code{notebooks/init\_run.ipynb} & Jupyter & Executed notebook reproducing the main tables and figures.\\
@@ -26,6 +27,7 @@ File & Language & Purpose\\[2pt]
 \begin{itemize}
 \item Solver: \code{gcc -O3 -fopenmp c-src/euler2d.c -lm -o bin/euler2d} then \code{bin/euler2d Mach Nth Nr limiter flux iters offset out [freeze\_it]}, with limiter $0\ldots3$ (minmod, van Leer, van Albada, superbee) and flux $0\ldots2$ (HLLC, HLLE, Rusanov). Environment switches: \code{RECON=char|cons}, \code{STARTUP}, \code{HYB}, \code{SYMFO}, \code{FULL}, \code{PERT}, \code{CFL}, \code{FLUXI/FLUXJ}, \code{EPSI/EPSJ}, \code{SHEARI/SHEARJ}, \code{MASKI/MASKJ}, \code{SHKTHR}.
 \item Measurement: \code{python-src/measure.py}, \code{python-src/analyze\_all.py [--vtk]}, \code{python-src/jitter.py run \ldots}, \code{python-src/wake.py ref run \ldots}.
+\item Shock-fitted reference: \code{python-src/shockfit.py M [Nz Nth thmax]}, \code{shockfit\_sweep.py}; offsets and grid study: \code{scripts/run\_gridmach.sh}, then \code{python-src/make\_figs4.py}.
 \item Julia: \code{julia --project=julia-src julia-src/figures.jl} (set \code{COLOR=1} for the colour set).
 \item OpenFOAM: \code{openfoam/run\_of.sh tag Nt\_half Nr NPROC [INIT\_FROM]}, \code{openfoam/to\_sol.py}.
 \item Document: \code{make -C paper} builds both versions.

@@ -1,0 +1,61 @@
+\section{A shock-fitted reference}\label{sec:fitted}
+\subsection{Why, and how}
+Billig's formula is a correlation, so a difference between it and a captured shock does not say which of the two is wrong. The Mach sweep of Section~\ref{sec:later} made this acute: the captured curvature fell $8$--$25\%$ below Billig for $M\ge7$. A second captured solution cannot settle the matter, because it shares the smeared profile, the localiser and the smoothing length. We therefore computed the same flow with the shock \emph{fitted}, an approach that goes back to Moretti and Abbett~\cite{moretti} for blunt bodies and to Hussaini et al.~\cite{hussaini} in spectral form.
+
+The solver (\code{python-src/shockfit.py}, about a hundred lines, independent of the finite-volume code) advances $\ln p$, $\ln p-\gamma\ln\rho$ and the polar velocity components on a Chebyshev grid between the wall $r=R$ and the moving shock $r=R_s(\theta,t)$, for $|\theta|\le\theta_{\max}$. The shock state follows from the exact Rankine--Hugoniot relations, with the shock speed fixed by the outgoing characteristic; the wall uses the incoming one; the outflow is supersonic and needs no condition. Time stepping is three-stage SSP Runge--Kutta with a weak exponential filter. There is no captured profile, no localiser and no smoothing length: the stagnation curvature is
+\begin{equation}
+\kz=\frac{R_s-R_s''}{R_s^2}\bigg|_{\theta=0},
+\end{equation}
+with $R_s''$ from the spectral derivative.
+
+\paragraph{Checks.} Each Mach number was run on $12\times24$ and $16\times32$ intervals with $\theta_{\max}=60^\circ$ and on $14\times28$ with $68^\circ$. The three results differ by at most $1.4\times10^{-4}R$ in stand-off and $7\times10^{-5}$ in $\kz R$ at $M=3$, and by less than $1.6\times10^{-5}$ in both for $M\ge6$. On $16\times32$ the stagnation pressure equals the Rayleigh pitot value to $5\times10^{-7}$, the total enthalpy is uniform to $5\times10^{-5}$ and the wall entropy to $2\times10^{-6}$. At $M=3$ the outflow at $60^\circ$ is marginally subsonic (minimum Mach number $0.99$); the $68^\circ$ run, where it is $1.10$, gives the same shock to $3\times10^{-5}R$. We did not compare with published shock-fitted tables. The independent check is the captured solution itself, whose stand-off agrees to $0.3\%$ at every Mach number.
+
+\subsection{The gap is mostly Billig's}
+Table~\ref{tab:fitted} and Figure~\ref{fig:fitted} give the result. Billig's stagnation curvature is $5\%$ too small at $M=6$, correct to $1\%$ at $M=7$, and then increasingly too large: $8\%$ at $M=10$, $21\%$ at $M=20$ and $38\%$ at $M=100$. The computed curvature levels off at $\kz R\approx0.492$, whereas Billig's formula continues to $1/1.386=0.72$. At $M=20$ the captured value, $0.486$, is within $0.5\%$ of the fitted $0.488$. The stand-off correlation, for which analytic alternatives exist up to $M=6$~\cite{sinclair}, is much better, within $2.5\%$ for $M\ge6$, and its $1.6\%$ deficit at $M=6$ accounts for almost all of the $1.7$--$2.2\%$ excess that both finite-volume codes showed: the earlier inference that this offset belongs to the correlation is now confirmed.
+
+The correlation is not the whole story. The captured curvature is itself low, by at most $2\%$ at $M=4$, $6$, $10$ and $20$ but by $10\%$ at $M=7$ and $5\%$ at $M=12$, although those runs converged. At $M=7$ the $9\%$ shortfall against Billig was therefore an error of the captured measurement, not of Billig. The $\pm0.01$ quoted for $\ell=0.4R$ was derived at $M=6$ and does not carry over to other Mach numbers. The smoothing itself is not responsible: applied to the fitted shock, the same spline at $\ell=0.4R$ returns the exact curvature to $2\times10^{-4}$.
+
+\begin{table*}[t]\centering\small
+\caption{Shock-fitted reference ($16\times32$ intervals) against Billig and the captured $96\times240$ sweep ($\kz$ at $\ell=0.4R$; brackets: residual above $10^{-3}$). Percentages are Billig's deviation from the fitted value.}\label{tab:fitted}
+\begin{tabular}{rrrrrrrrr}
+ & \multicolumn{3}{c}{stand-off $\Delta/R$} & \multicolumn{3}{c}{curvature $\kz R$} & \multicolumn{2}{c}{captured}\\
+$M$ & fitted & Billig & \% & fitted & Billig & \% & $\Delta/R$ & $\kz R$\\[2pt]
+\input{tab_fitted}\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{11_fitted_reference.pdf}
+\caption{(a) Stagnation curvature and (b) deviation of the stand-off from the shock-fitted reference, with Billig's correlation and the captured sweep. (c) Curvature at $M=6$ for eight sub-cell grid offsets, at three smoothing lengths.}\label{fig:fitted}
+\end{figure*}
+
+\paragraph{Refitted constants.} Billig's functional forms are adequate; it is the constants that do not suit this case. Fitted to our solutions for $3\le M\le100$ they become
+\begin{align}
+\frac{\Delta}{R}&=0.3758\,\exp\!\left(\frac{4.688}{M^{1.841}}\right),\\
+\frac{R_c}{R}&=2.019\,\exp\!\left(\frac{1.212}{(M-1)^{1.475}}\right),
+\end{align}
+accurate to $0.3\%$ and $0.6\%$ respectively at the fifteen Mach numbers computed. They hold for an inviscid perfect gas with $\gamma=1.4$ and a full circular cylinder and have not been tested elsewhere; Billig's correlation draws on experimental data as well, so these constants are not a replacement for it in flows with viscous or real-gas effects.
+
+\subsection{Refining the captured grid}
+Resolution was the other suspect, so $M=10$, $12$ and $20$ were also run on other grids (Table~\ref{tab:gridmach}). Refinement does not move the captured curvature towards Billig's $0.510$, $0.536$ and $0.592$; the finest values lie $0.4$--$5\%$ \emph{below} the fitted ones. Nor is the approach monotonic: at $M=12$ the coarse grid happens to be closer than the finer one. The stand-off is within $0.6\%$ of the fitted value on every grid and within $0.2\%$ from $96\times240$ on. The limit cycle of Section~\ref{sec:cycle} is not peculiar to $M=6$: at $M=10$ the solver again converges at $96\times240$ and stalls at $192\times480$, at a residual of order one.
+
+\begin{table*}[t]\centering\small
+\caption{Grid study at higher Mach number, HLLE + van Albada. Percentages are deviations from the shock-fitted value (for $\kz$, at $\ell=0.4R$); brackets: residual above $10^{-3}$.}\label{tab:gridmach}
+\begin{tabular}{rlrrrlr}
+$M$ & Grid & residual & $\Delta/R$ & \% & $\kz$ at $\ell=0.1/0.2/0.4R$ & \%\\[2pt]
+\input{tab_gridmach}\end{tabular}
+\end{table*}
+
+\subsection{Eight grid offsets}\label{sec:offsets}
+The proposal asks for an ensemble of eight sub-cell offsets of the radial grid, of which only one had been run. All eight were computed at $M=6$, $96\times240$ (HLLE, van Albada; Table~\ref{tab:offset}, Figure~\ref{fig:fitted}c). Six converge (residual below $3\times10^{-6}$); offsets $0.25$ and $0.75$ end in limit cycles at residuals of $0.8$ and $0.1$, so the converged baseline at offset $0$ owes part of its good behaviour to where the shock happened to fall in its cell.
+
+The stand-off is insensitive: its mean is $0.4469$ against the fitted $0.4466$, with a scatter of $0.0007$. The curvature is not. At $\ell=0.4R$ it varies between $0.392$ and $0.438$, at $0.1R$ between $0.07$ and $0.63$, and it does so \emph{smoothly} with the offset, so the error is a systematic function of the sub-cell shock position and not random noise. Its standard deviations, $0.22$, $0.083$ and $0.019$ at the three smoothing lengths, are of the size that eq.~\eqref{eq:sigmak} gives when the Monte Carlo at $0.05h$ is scaled to this grid ($0.42$, $0.085$ and $0.014$). Averaging over the offsets removes most of the scatter but not a bias: the ensemble mean at $0.4R$ is $0.422\pm0.007$ (standard error), $5\%$ below the fitted $0.443$. The answer to the question put by the proposal is thus that the ensemble reduces the scatter, by up to $\sqrt8$, but cannot replace a better representation of the shock. Whether the bias arises in the captured solution or in the localiser was not separated.
+
+\begin{table}[t]\centering\small
+\caption{Eight offsets, $M=6$, $96\times240$: range, mean, standard deviation and difference of the mean from the shock-fitted value ($\Delta/R=0.4466$, $\kz R=0.4429$).}\label{tab:offset}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lcccc}
+ & range & mean & s.d. & diff.\\[2pt]
+\input{tab_offset}\end{tabular}
+\end{table}
+
+In consequence the uncertainty of $\pm0.01$ attached to the captured $\kz=0.43$ elsewhere in this report, which came from the agreement between runs that mostly share one offset, is too small. A fair statement for a single captured run at $96\times240$ is $\kz(0.4R)$ low by $0.02\pm0.02$.
