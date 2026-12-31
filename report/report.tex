@@ -1,0 +1,159 @@
+\documentclass[11pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=1.8cm,right=1.8cm,columnsep=0.65cm]{geometry}
+\usepackage[T1]{fontenc}
+\IfFileExists{newtxtext.sty}{\usepackage{newtxtext,newtxmath}}{\usepackage{mathptmx}}
+\renewcommand{\ttdefault}{pcr}
+\usepackage{microtype,amsmath,graphicx,booktabs,caption,titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,singlelinecheck=false,skip=4pt}
+\titleformat{\section}{\normalfont\bfseries\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{0.7ex}
+\titlespacing*{\subsection}{0pt}{1.1ex plus .3ex}{0.4ex}
+\setlength{\parindent}{1.1em}\setlength{\headheight}{12pt}\emergencystretch=2em
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[L]{\small Not peer reviewed}\fancyfoot[R]{\small\thepage}
+\newcommand{\kz}{\kappa_0}\newcommand{\Mi}{M_\infty}\newcommand{\code}[1]{{\small\texttt{#1}}}
+\usepackage{balance}
+\hypersetup{pdftitle={Stagnation curvature of the inviscid cylinder bow shock},pdfauthor={Pardhu Varma}}
+\begin{document}
+\twocolumn[{\begin{center}
+{\LARGE\bfseries Stagnation curvature of the inviscid cylinder bow shock:\\[3pt] a shock-fitted reference and a test of Billig's correlation}\\[9pt]
+{\large Pardhu Varma}\\[3pt]
+{\small Technical report, December 2026\\ Code and data: \url{https://github.com/pardhuvarmax/hypersonic-shock-geometry}}\\[9pt]
+\begin{minipage}{0.88\textwidth}\small\textbf{Abstract.}\;
+Billig's 1967 correlation is widely used to check computed bow shocks, usually through the stand-off distance. We test its other output, the radius of curvature of the shock at the stagnation line, for inviscid flow of a perfect gas ($\gamma=1.4$) over a circular cylinder. Two shock-fitted solvers that share no code and use different equations and solution methods agree on the curvature to $7\times10^{-6}$ for $4\le\Mi\le20$. Against this reference, Billig's curvature is $16\%$ low at $\Mi=4$, correct near $\Mi=7$ and $21\%$ high at $\Mi=20$, while his stand-off is within $2\%$ from $\Mi=6$ to $20$. Refitting the constants of his own functional forms removes the discrepancy. We then ask how well a shock-capturing solution can measure the same quantity. On a $96\times240$ grid the result depends on where the shock falls inside a cell, with a standard deviation of $0.019$ at $\Mi=6$. Applying the measurement procedure to the exact flow, with no Euler solver involved, gives the same scatter ($0.020$), so the scatter belongs to the localisation step. A mean deficit of about $4\%$ remains that localisation does not explain.
+\end{minipage}\end{center}\vspace{8pt}}]
+
+\section{Introduction}
+A blunt body in supersonic flow carries a detached bow shock. For a cylinder of radius $R$ the shock near the stagnation line is described by two lengths, the stand-off distance $\Delta$ and the radius of curvature $R_c$. Billig~\cite{billig} gave compact correlations for both, together with a hyperbola that extends them to the whole shock:
+\begin{align}
+\frac{\Delta}{R}&=0.386\,\exp\!\left(\frac{4.67}{\Mi^2}\right),\label{eq:bd}\\
+\frac{R_c}{R}&=1.386\,\exp\!\left(\frac{1.8}{(\Mi-1)^{0.75}}\right).\label{eq:br}
+\end{align}
+
+Most comparisons with computation concern $\Delta$. The curvature $\kz=1/R_c$ is harder to measure, since it is a second derivative of the shock position, but it matters: it sets the vorticity and entropy gradient behind the shock, and it is a natural test quantity for methods that extract shock geometry from computed fields.
+
+This report grew out of such a test. Captured solutions gave a curvature well below Eq.~\eqref{eq:br} at high Mach number, and neither the solution nor the correlation could say which was wrong. We answer two questions. How accurate is Eq.~\eqref{eq:br} for the inviscid cylinder? And how accurately can $\kz$ be read from a captured shock, and what limits it?
+
+\section{Shock-fitted reference}\label{sec:fit}
+In shock fitting the shock is a boundary of the domain on which the Rankine--Hugoniot relations hold exactly. There is no smeared profile and nothing to localise. The approach goes back to Moretti and Abbett~\cite{moretti}, and spectral versions exist for blunt bodies~\cite{hussaini,brooks}; the method is not new here. We use two implementations.
+
+\textbf{Solver A} (\code{python-src/shockfit.py}) marches the unsteady equations to a steady state. It advances $\ln p$, the entropy variable $\ln p-\gamma\ln\rho$ and the polar velocity components on a Chebyshev grid between the wall and the moving shock $r=R_s(\theta)$, with characteristic conditions at both.
+
+\textbf{Solver B} (\code{report/verify/steady\_fit.py}) was written as an independent check. It has no time step. The steady equations in conservation form, the wall condition and the jump conditions are collocated for a polynomial expansion in $\theta^2$, and the overdetermined system is solved by Gauss--Newton iteration from a crude analytic guess at $\Mi=6$, then continued in Mach number. The guess uses neither solver A nor Billig's formulas.
+
+In both, the curvature follows from the shock shape:
+\begin{equation}
+\kz=\left.\frac{R_s-R_s''}{R_s^2}\right|_{\theta=0}.
+\end{equation}
+
+Solver A on $16\times32$ intervals reproduces the exact stagnation pressure to $5\times10^{-7}$, and its three combinations of resolution and domain size agree to $1.6\times10^{-5}$ in $\kz R$ for $\Mi\ge6$. Solver B, at its finest setting, agrees with solver A to $5\times10^{-6}$ in $\Delta/R$ and $7\times10^{-6}$ in $\kz R$ at all eleven Mach numbers from 4 to 20. Moving its outflow boundary from $58^\circ$ to $65^\circ$ changes $\kz R$ by less than $5\times10^{-5}$. As an external check on stand-off only, Hornung's fit to Euler computations, $\Delta/R=2.14\,\varepsilon(1+\varepsilon/2)$ with $\varepsilon$ the inverse density ratio across a normal shock~\cite{hornung}, lies within $2.4\%$ of our values for $5\le\Mi\le20$.
+
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{fig1.pdf}
+\caption{(a) Stagnation curvature: Billig's correlation, the shock-fitted reference (line: solver A; circles: solver B) and captured runs with residual below $10^{-3}$ at $96\times240$. Grey bars: range obtained when the localiser is applied to the exact flow at eight grid offsets. (b) Deviation of Billig's correlation from the reference. (c) Curvature against grid offset at $\Mi=6$.}\label{fig:one}\end{figure*}
+
+\section{Accuracy of Billig's correlation}\label{sec:billig}
+Table~\ref{tab:main} and Fig.~\ref{fig:one}(a,b) give the comparison. The stand-off correlation performs well: it is within $2\%$ from $\Mi=6$ to 20 and $5\%$ low at $\Mi=4$. The curvature correlation does not. It is $16\%$ low at $\Mi=4$, passes through the reference near $\Mi=7$ and is $21\%$ high at $\Mi=20$. The trend, not only the level, is wrong. The computed curvature levels off, reaching $\kz R=0.492$ at $\Mi=100$, whereas Eq.~\eqref{eq:br} continues to rise towards $1/1.386=0.72$.
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4.2pt}
+\caption{Shock-fitted reference and the deviation of Billig's correlation from it ($\gamma=1.4$).}\label{tab:main}
+\begin{tabular}{@{}rcrcr@{}}\toprule
+ & \multicolumn{2}{c}{stand-off} & \multicolumn{2}{c}{curvature}\\\cmidrule(lr){2-3}\cmidrule(l){4-5}
+$\Mi$ & $\Delta/R$ & Billig & $\kz R$ & Billig\\\midrule
+4 & 0.5429 & $-4.8\%$ & 0.3877 & $-15.5\%$\\
+5 & 0.4793 & $-2.9\%$ & 0.4226 & $-9.7\%$\\
+6 & 0.4466 & $-1.6\%$ & 0.4429 & $-4.9\%$\\
+7 & 0.4275 & $-0.7\%$ & 0.4555 & $-1.0\%$\\
+8 & 0.4153 & $0.0\%$ & 0.4639 & $+2.4\%$\\
+10 & 0.4013 & $+0.8\%$ & 0.4740 & $+7.6\%$\\
+12 & 0.3938 & $+1.3\%$ & 0.4796 & $+11.7\%$\\
+14 & 0.3892 & $+1.6\%$ & 0.4830 & $+14.9\%$\\
+16 & 0.3863 & $+1.8\%$ & 0.4852 & $+17.4\%$\\
+20 & 0.3829 & $+2.0\%$ & 0.4878 & $+21.4\%$\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Is it only a vertex effect?}
+A correlation of shock \emph{shapes} might choose $R_c$ to suit the whole curve rather than its vertex, in which case a mismatch at $\theta=0$ would mean little. Figure~\ref{fig:shape} shows that this is not the explanation. At $\Mi=20$ Billig's hyperbola departs from the fitted shock by $0.043R$ rms over $0\le y\le1.5R$, and by $0.10R$ at $y=1.5R$. The same hyperbola with the reference values of $\Delta$ and $R_c$ follows the shock to $0.0012R$ rms, about 35 times closer. At $\Mi=6$ the two figures are $0.0066R$ and $0.0007R$. Billig's choice of a hyperbola is thus excellent for this flow, and the true vertex curvature is the right parameter for it. Only the constants in Eq.~\eqref{eq:br} are unsuitable.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fig2.pdf}
+\caption{Shock shape near the nose. The dotted hyperbola uses the reference $\Delta$ and $R_c$ and is almost hidden by the shock-fitted curve.}\label{fig:shape}\end{figure}
+
+\subsection{Refitted constants}
+Keeping Billig's functional forms and fitting solver A at fifteen Mach numbers from 3 to 100 gives
+\begin{align}
+\frac{\Delta}{R}&=0.3758\,\exp\!\left(\frac{4.688}{\Mi^{1.841}}\right),\label{eq:nd}\\
+\frac{R_c}{R}&=2.019\,\exp\!\left(\frac{1.212}{(\Mi-1)^{1.475}}\right),\label{eq:nr}
+\end{align}
+with largest errors of $0.3\%$ and $0.6\%$ at the fitted points. These hold for an inviscid perfect gas with $\gamma=1.4$ and a full circular cylinder. They are meant as a reference for checking Euler solvers, not as a replacement for Billig's correlation in real flows, where viscosity and high-temperature chemistry change the shock.
+
+\section{Reading curvature from a captured shock}\label{sec:cap}
+\subsection{Procedure}
+The captured solutions come from a second-order finite-volume code (\code{c-src/euler2d.c}) with MUSCL reconstruction, the van Albada limiter~\cite{vanalbada} and the HLLE flux~\cite{einfeldt}, on a polar grid of 96 cells around the half-cylinder and 240 radially (Fig.~\ref{fig:field}). The shock position on each ray is found by fitting an error function to the density along the local shock normal. A smoothing spline of length $\ell=0.4R$ is passed through the points, and its curvature is evaluated at the axis. Applied to points taken from the exact shock, the spline returns $\kz$ to within $2\times10^{-4}$, so the smoothing itself is harmless.
+
+\begin{figure*}[t]\centering\includegraphics[width=0.86\textwidth]{fig3.pdf}
+\caption{Captured solution at $\Mi=6$ on the $96\times240$ grid, mirrored to the full plane: density and Mach number. The white strip on the axis is a plotting gap. The curvature is measured where the bow shock crosses the axis upstream of the body.}\label{fig:field}\end{figure*}
+
+\subsection{Dependence on the grid offset}
+At $\Mi=6$ the radial grid was shifted in steps of one eighth of a cell. The stand-off barely responds (mean $0.4469$ against $0.4466$, standard deviation $0.0007$). The curvature ranges from $0.392$ to $0.438$ and varies smoothly with the shift (Fig.~\ref{fig:one}c), so its error is a systematic function of the shock's position within a cell. Six of the eight runs converged; offsets $0.25$ and $0.75$ ended in small limit cycles.
+
+\subsection{Solver or localiser?}
+To separate the two, we removed the solver. The exact flow of solver B was averaged over the cells of the same eight grids, which gives the best data a finite-volume grid can hold: a shock contained in a single mixed cell. The unchanged localiser and spline were then applied (script \code{localiser\_test.py}). Table~\ref{tab:loc} compares the outcome with the captured runs.
+
+\begin{table}[t]\centering\small
+\caption{Curvature $\kz R$ at $\ell=0.4R$ over eight grid offsets, $\Mi=6$. The reference value is $0.4429$.}\label{tab:loc}
+\begin{tabular}{@{}lccc@{}}\toprule
+ & range & mean & s.d.\\\midrule
+captured solution & 0.392--0.438 & 0.422 & 0.019\\
+exact flow, sharp shock & 0.406--0.462 & 0.438 & 0.020\\
+exact flow, smeared shock & 0.442--0.442 & 0.442 & $<10^{-4}$\\\bottomrule
+\end{tabular}\end{table}
+
+The scatter is the same with and without the solver. It is therefore a property of locating a shock that is about one cell thick, not an error of the Euler solution. When the exact shock is instead smeared over about two cells with an error-function profile, which the localiser can resolve, the scatter vanishes. At other Mach numbers the localiser alone gives a spread of similar size, with standard deviations of $0.019$ to $0.023$ for $\Mi=4$, 7, 10, 12 and 20 (Table~\ref{tab:mach}; grey bars in Fig.~\ref{fig:one}a). This accounts for most of the apparently erratic Mach-number dependence of single captured runs. Only the run at $\Mi=7$, which is $10\%$ low, lies outside the localiser's range, and only just.
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Curvature $\kz R$ at $\ell=0.4R$ from single captured runs at zero grid offset, against the range the localiser gives on the exact flow over eight offsets.}\label{tab:mach}
+\begin{tabular}{@{}rcccc@{}}\toprule
+$\Mi$ & reference & captured & deviation & localiser only\\\midrule
+4 & 0.388 & 0.380 & $-2.0\%$ & 0.348--0.414\\
+6 & 0.443 & 0.435 & $-1.8\%$ & 0.406--0.462\\
+7 & 0.456 & 0.410 & $-10.0\%$ & 0.421--0.470\\
+10 & 0.474 & 0.468 & $-1.3\%$ & 0.436--0.494\\
+12 & 0.480 & 0.454 & $-5.4\%$ & 0.441--0.500\\
+20 & 0.488 & 0.486 & $-0.4\%$ & 0.445--0.508\\\bottomrule
+\end{tabular}\end{table}
+
+The mean is a different matter. The localiser alone is low by $0.005$, but the captured runs are low by $0.021$. The paired difference, $0.016\pm0.006$ (standard error over the eight offsets), or about $4\%$, appears only when the solver is present. One candidate is the intermediate state inside a captured shock: it does not lie on a straight mixing line between the two sides, so the sub-cell position it implies is ambiguous~\cite{zaide}. We have not tested this.
+
+\subsection{Practical consequences}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\leftskip}{-0.6em}
+\item A single captured run at this resolution supports a statement of $\kz R$ to about $\pm0.02$, with a likely low bias of similar size. Agreement to $1\%$ at one offset, as our $\Mi=20$ run shows, is partly luck.
+\item Averaging over grid offsets reduces the scatter but leaves the bias.
+\item Equation~\eqref{eq:br} should not be used to validate or tune curvature estimators for Euler solutions. Equation~\eqref{eq:nr} can be.
+\item Good agreement in stand-off says little about curvature. Both Billig's correlation and the captured runs do far better on the former.
+\end{itemize}
+
+\section{Limitations}
+The study covers one body, one gas model and one value of $\gamma$. Whether the curvature collapses on the density ratio, as stand-off does in Hornung's work, is open. The curvature reference rests on two solvers of our own; it has not been compared with published shock-fitted tables such as those of Lyubimov and Rusanov~\cite{lr}. We used Billig's formulas as they are commonly quoted and did not examine the data behind them, so the higher Mach numbers may lie outside the range they were built on. ``Error'' here always means departure from the inviscid perfect-gas solution, not from experiment. We are not aware of an earlier evaluation of Eq.~\eqref{eq:br} against shock-fitted solutions, but our literature search was not systematic. The offset study was made on one grid, with one scheme and one localiser, and the finer $192\times480$ grid does not reach a converged steady state with this scheme.
+
+\section{Conclusions}
+For inviscid flow of a perfect gas with $\gamma=1.4$ over a cylinder, Billig's stand-off correlation is accurate to $2\%$ from $\Mi=6$ to 20, but his radius of curvature is not: the curvature it implies is $16\%$ low at $\Mi=4$ and $21\%$ high at $\Mi=20$. His hyperbola is an excellent description of the shock once the constants are corrected, and Eqs.~\eqref{eq:nd} and~\eqref{eq:nr} supply them. In captured solutions, the scatter of the measured curvature comes from locating a one-cell shock and is reproduced without any flow solver. A smaller mean deficit comes with the captured solution, and its cause remains to be found.
+
+\balance
+\section*{Reproducibility}
+The scripts in \code{report/verify} regenerate the solver B results, the localiser test and the re-measurement of the captured runs; \code{report/make\_figs.py} draws the figures. For this report the solver A runs at $\Mi=6$ and 20 and fifteen captured runs were recomputed from source. All matched the stored results to at least five significant digits in $\Delta$ and in $\kz$ at $\ell=0.4R$.
+
+\section*{Acknowledgement}
+Solver B, the localiser test and the drafting of this report were done with the assistance of Claude (Anthropic).
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{0pt}
+\bibitem{billig} F.~S. Billig, ``Shock-wave shapes around spherical- and cylindrical-nosed bodies,'' \emph{J. Spacecraft Rockets} \textbf{4}(6), 822--823 (1967).
+\bibitem{moretti} G. Moretti and M. Abbett, ``A time-dependent computational method for blunt body flows,'' \emph{AIAA J.} \textbf{4}(12), 2136--2141 (1966).
+\bibitem{hussaini} M.~Y. Hussaini, D.~A. Kopriva, M.~D. Salas and T.~A. Zang, ``Spectral methods for the Euler equations. II. Chebyshev methods and shock fitting,'' \emph{AIAA J.} \textbf{23}(2), 234--240 (1985).
+\bibitem{brooks} G.~P. Brooks and J.~M. Powers, ``Standardized pseudospectral formulation of the inviscid supersonic blunt body problem,'' \emph{J. Comput. Phys.} \textbf{197}, 58--85 (2004).
+\bibitem{hornung} H.~G. Hornung, ``Hypersonic flow over a wedge in the detached shock range,'' arXiv:1906.06604 (2019).
+\bibitem{vanalbada} G.~D. van Albada, B. van Leer and W.~W. Roberts, ``A comparative study of computational methods in cosmic gas dynamics,'' \emph{Astron. Astrophys.} \textbf{108}, 76--84 (1982).
+\bibitem{einfeldt} B. Einfeldt, ``On Godunov-type methods for gas dynamics,'' \emph{SIAM J. Numer. Anal.} \textbf{25}, 294--318 (1988).
+\bibitem{zaide} D.~W. Zaide and P.~L. Roe, ``Flux functions for reducing numerical shockwave anomalies,'' ICCFD7-2205, Seventh Int. Conf. on Computational Fluid Dynamics, Hawaii (2012).
+\bibitem{lr} A.~N. Lyubimov and V.~V. Rusanov, ``Gas flows past blunt bodies, Part II: Tables of the gasdynamic functions,'' NASA TT F-715 (1973).
+\end{thebibliography}
+\end{document}
