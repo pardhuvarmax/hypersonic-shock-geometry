@@ -1,4 +1,4 @@
-<img src="arts/cover.webp" alt="Cover of Differential-Geometric Analysis of a Captured Bow Shock" width="280">
+![arts-hypersonic-shock-geometry](arts/banner.webp)
 
 # Differential-Geometric Analysis of a Captured Bow-Shock
 > A Mach 6 Cylinder Study With Two Independent Finite Volume Codes. (proposal T6, minimal version)
